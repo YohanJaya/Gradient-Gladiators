@@ -17,6 +17,7 @@ public class EnemyFactory {
     private final Node guiNode;
     private final Node rootNode;
     private final int screenHeight;
+    private int bruteBarSlot = 0;
 
     public EnemyFactory(GameConfig config, EventBus eventBus, AssetManager assetManager, Node guiNode, Node rootNode, int screenHeight) {
 
@@ -28,17 +29,24 @@ public class EnemyFactory {
         this.screenHeight = screenHeight;
     }
 
+    public void resetBarSlot() {
+        bruteBarSlot = 0;
+    }
+
     public Brute createBrute(Vector3f position, Character target) {
 
         Health bruteHealth = new Health(config.getFloat("brute.maxHealth"));
         float speed = config.getFloat("brute.speed");
         Brain bruteBrain = new BruteInputBrain(target);
 
-        Brute brute = new Brute("Brute", speed, bruteHealth);
+        Brute brute = new Brute("Brute", speed, bruteHealth, config);
         brute.setBrain(bruteBrain);
         brute.setEventBus(eventBus);
 
-        HealthBar bruteBar = new HealthBar(assetManager, guiNode, 10, screenHeight - 60, 200, 20, brute);
+        float barY = screenHeight - 60 - bruteBarSlot * 25;
+        bruteBarSlot++;
+        HealthBar bruteBar = new HealthBar(assetManager, guiNode, 10, barY, 200, 20, brute);
+        brute.setHealthBar(bruteBar);
         eventBus.subscribe(bruteBar);
 
         Geometry bruteGeo = createBox("Brute", 0.5f, config.getFloat("brute.height"), 0.5f, ColorRGBA.Red);

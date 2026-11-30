@@ -33,18 +33,24 @@ public class WaveManager {
         this.currentWave = 0;
     }
 
+    private static final float MIN_SPAWN_DISTANCE = 4f;
+
     public void startWave(int waveNumber) {
         currentWave = waveNumber;
         waveTime = 0f;
+        enemyFactory.resetBarSlot();
         int count = config.getInt("bruteWave" + waveNumber + ".count");
 
         float sepMinDist = config.getFloat("brute.separationMinDistance");
         float sepStrength = config.getFloat("brute.separationStrength");
 
         for (int i = 0; i < count; i++) {
-            // Random spawn position between -5 and 5 on x and z
-            float x = random.nextFloat() * 10 - 5;
-            float z = random.nextFloat() * 10 - 5;
+            float x, z;
+            do {
+                x = random.nextFloat() * 10 - 5;
+                z = random.nextFloat() * 10 - 5;
+            } while (Math.sqrt(x * x + z * z) < MIN_SPAWN_DISTANCE);
+
             Vector3f spawnPosition = new Vector3f(x,
                     config.getFloat("arena.floorHeight") + config.getFloat("brute.height"), z);
 
@@ -82,6 +88,10 @@ public class WaveManager {
         aliveBrutes.removeIf(brute -> {
             if (brute.getHealth().getCurrent() <= 0) {
                 brute.getNode().removeFromParent();
+                knight.removeTarget(brute);
+                if (brute.getHealthBar() != null) {
+                    brute.getHealthBar().hide();
+                }
                 return true;
             }
             return false;

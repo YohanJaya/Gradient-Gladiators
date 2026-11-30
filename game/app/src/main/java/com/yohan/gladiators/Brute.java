@@ -4,23 +4,26 @@ import java.util.List;
 
 public class Brute extends Character {
 
-    private static final float SWORD_SWING_COOLDOWN = 1.0f; // seconds
-    private static final float SWORD_SWING_RANGE = 2.0f; // units
-    private static final float SWORD_SWING_DAMAGE = 10.0f; // damage points
+    private final List<Character> TARGETS = new ArrayList<>();
+    private HealthBar healthBar;
 
-    private List<Character> TARGETS = new ArrayList<>(); // This should be set to the list of potential targets in the game
-    
-    SwordSwing swordSwingAbility = new SwordSwing(SWORD_SWING_COOLDOWN, SWORD_SWING_RANGE, SWORD_SWING_DAMAGE, TARGETS);
-
-    public Brute(String name, float speed, Health health) {
+    public Brute(String name, float speed, Health health, GameConfig config) {
         super(name, speed, health);
-        setSwordSwing(swordSwingAbility);
-        
+        float cooldown = config.getFloat("brute.swordCooldown");
+        float range    = config.getFloat("brute.attackStartRange");
+        float damage   = config.getFloat("brute.swordDamage");
+        setSwordSwing(new SwordSwing(cooldown, range, damage, TARGETS));
     }
 
     public void addTarget(Character target) {
         TARGETS.add(target);
     }
-    
 
+    public void setHealthBar(HealthBar bar) {
+        this.healthBar = bar;
+    }
+
+    public HealthBar getHealthBar() {
+        return healthBar;
+    }
 }

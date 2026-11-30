@@ -7,6 +7,7 @@ import com.jme3.scene.shape.Quad;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
+import com.jme3.scene.Spatial;
 
 public class HealthBar implements DamageListener {
     private final Geometry background;
@@ -33,10 +34,17 @@ public class HealthBar implements DamageListener {
 
     }
 
+    public void hide() {
+        background.setCullHint(Spatial.CullHint.Always);
+        fill.setCullHint(Spatial.CullHint.Always);
+    }
+
     public void setFraction(float fraction) {
-        
         float clamped = FastMath.clamp(fraction, 0f, 1f);
         fill.setLocalScale(clamped, 1, 1);
+        if (clamped <= 0f) {
+            hide();
+        }
     }
 
     @Override

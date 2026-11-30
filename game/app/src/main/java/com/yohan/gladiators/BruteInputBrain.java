@@ -6,7 +6,7 @@ import java.util.List;
 
 public class BruteInputBrain implements Brain {
 
-    private enum State { CHASE, ATTACK, BLOCK }
+    private enum State { CHASE, ATTACK }
 
     private final Character target;   // who to chase (the Knight)
 
@@ -46,15 +46,10 @@ public class BruteInputBrain implements Brain {
         float turnAngle = FastMath.atan2(-localToTarget.x, -localToTarget.z);
 
         // 3. Update the state (two different ranges = no flickering)
-        State oldState = state;
         if (state == State.CHASE && distance < attackStartRange) {
             state = State.ATTACK;
         } else if (state == State.ATTACK && distance > attackStopRange) {
             state = State.CHASE;
-        } 
-
-        if (state != oldState) {
-            System.out.println("Brute state: " + state);   // temporary, remove later
         }
 
         // 4. Separation: push away from nearby brutes

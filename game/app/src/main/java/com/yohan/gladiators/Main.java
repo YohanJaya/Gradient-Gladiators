@@ -67,9 +67,9 @@ public class Main extends SimpleApplication {
         Geometry knightGeo = createBox("Knight", 0.5f, knightHeight, 0.5f, LIGHTING, ColorRGBA.Blue);
         knightGeo.setShadowMode(ShadowMode.Cast);
 
-        Health health = new Health(100f);
+        Health health = new Health(config.getFloat("knight.maxHealth"));
 
-        knight = new Player("Knight", 5f, health);
+        knight = new Player("Knight", config.getFloat("knight.speed"), health, config);
         knight.setBrain(new PlayerInputBrain(inputManager));
 
         knight.getNode().attachChild(knightGeo);
