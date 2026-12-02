@@ -10,17 +10,51 @@ import com.jme3.renderer.queue.RenderQueue.ShadowMode;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.shape.Box;
 import com.jme3.shadow.DirectionalLightShadowRenderer;
+import com.jme3.system.AppSettings;
+import com.jme3.system.JmeContext;
 
 public class Main extends SimpleApplication {
 
     private static final String LIGHTING = "Common/MatDefs/Light/Lighting.j3md";
 
+    private static final float FIXED_DT = 1f / 30f;
+    private static final int STEPS_PER_FRAME = 20;   
+
     private Player knight;
     private WaveManager waveManager;
     private EventBus eventBus = new EventBus();
 
+    private final boolean headless;
+
+    // Temporary test values (remove after the headless test works)
+    private int stepCount = 0;
+    private long startNanos = 0;
+
+    public Main(boolean headless) {
+        this.headless = headless;
+    }
+
     public static void main(String[] args) {
-        new Main().start();
+
+        boolean headless = false;
+        for (String arg : args) {
+            if (arg.equals("--headless")) {
+                headless = true;
+            }
+        }
+
+        Main app = new Main(headless);   // ONE object only
+
+        if (headless) {
+            AppSettings settings = new AppSettings(true);
+            settings.setAudioRenderer(null);   // no sound system
+            settings.setFrameRate(-1);
+            app.setSettings(settings);
+            app.setShowSettings(false);        // no settings dialog
+            app.start(JmeContext.Type.Headless);
+        } else {
+            app.start();
+        }
     }
 
     /**
@@ -70,7 +104,11 @@ public class Main extends SimpleApplication {
         Health health = new Health(config.getFloat("knight.maxHealth"));
 
         knight = new Player("Knight", config.getFloat("knight.speed"), health, config);
-        knight.setBrain(new PlayerInputBrain(inputManager));
+
+        // Keyboard and mouse only exist when we have a window
+        if (!headless) {
+            knight.setBrain(new PlayerInputBrain(inputManager));
+        }
 
         knight.getNode().attachChild(knightGeo);
         knight.getNode().setLocalTranslation(0, floorHeight + knightHeight, 0);
@@ -81,41 +119,59 @@ public class Main extends SimpleApplication {
 
         rootNode.attachChild(knight.getNode());
 
-        inputManager.setCursorVisible(false);
+        if (!headless) {
+            inputManager.setCursorVisible(false);
+        }
 
         // Knight health bar: updates from DamageEvents on the event bus
         HealthBar knightBar = new HealthBar(assetManager, guiNode, 10, settings.getHeight() - 30, 200, 20, knight);
         knight.setEventBus(eventBus);
         eventBus.subscribe(knightBar);
 
-        waveManager = new WaveManager(enemyFactory, knight, config,1);
+        waveManager = new WaveManager(enemyFactory, knight, config, 1);
         waveManager.startWave(1);
 
-        // Directional sun light with shadows
+        // Lights are plain scene objects, so they are fine in headless mode
         DirectionalLight sun = new DirectionalLight();
         sun.setDirection(new Vector3f(-1, -2, -3).normalizeLocal());
         sun.setColor(ColorRGBA.White);
         rootNode.addLight(sun);
 
-        // Low-level ambient fill so shadowed areas aren't pitch black
         AmbientLight ambient = new AmbientLight();
         ambient.setColor(ColorRGBA.White.mult(0.3f));
         rootNode.addLight(ambient);
 
-        DirectionalLightShadowRenderer shadowRenderer = new DirectionalLightShadowRenderer(assetManager, 1024, 3);
-        shadowRenderer.setLight(sun);
-        viewPort.addProcessor(shadowRenderer);
+        // Shadows and flyCam need the screen / input, so skip them in headless mode
+        if (!headless) {
+            DirectionalLightShadowRenderer shadowRenderer = new DirectionalLightShadowRenderer(assetManager, 1024, 3);
+            shadowRenderer.setLight(sun);
+            viewPort.addProcessor(shadowRenderer);
 
-        flyCam.setEnabled(false);
+            flyCam.setEnabled(false);
+        }
+
+        startNanos = System.nanoTime();
     }
 
-    // Called every frame: updates the characters and moves the camera behind the knight
+    // Called every frame by jMonkeyEngine
     @Override
     public void simpleUpdate(float tpf) {
-        knight.update(tpf);
-        
-        waveManager.update(tpf);
 
+        if (!headless) {
+            step(tpf);
+            updateCamera();
+            
+        }
+    }
+
+    /** All game logic for one update. RL training will call this later. */
+    public void step(float dt) {
+        knight.update(dt);
+        waveManager.update(dt);
+    }
+
+    /** Camera follows behind the knight (needs a window, so not used in headless mode). */
+    private void updateCamera() {
         Vector3f knightPos = knight.getNode().getLocalTranslation();
         Vector3f offset = new Vector3f(0, 4, 8);
 
