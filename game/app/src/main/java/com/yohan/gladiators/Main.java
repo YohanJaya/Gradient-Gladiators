@@ -13,12 +13,13 @@ import com.jme3.shadow.DirectionalLightShadowRenderer;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
 
+import java.io.IOException;
+
 public class Main extends SimpleApplication {
 
     private static final String LIGHTING = "Common/MatDefs/Light/Lighting.j3md";
 
     private static final float FIXED_DT = 1f / 30f;
-    private static final int STEPS_PER_FRAME = 20;   
 
     private Player knight;
     private WaveManager waveManager;
@@ -32,48 +33,45 @@ public class Main extends SimpleApplication {
     private float sensorPrintTimer = 0f;
 
     private final boolean headless;
+    private final boolean rlMode;         // NEW: drives the game from Python
+    private final int rlPort;             // NEW: TCP port to listen on
 
-    // Temporary test values (remove after the headless test works)
-    private int stepCount = 0;
-    private long startNanos = 0;
+    private RLBridge bridge;              // NEW
+    private RemoteTrainingBrain bruteBrain; // NEW
 
-    public Main(boolean headless) {
+    public Main(boolean headless, boolean rlMode, int rlPort) {
         this.headless = headless;
+        this.rlMode   = rlMode;
+        this.rlPort   = rlPort;
     }
 
     public static void main(String[] args) {
 
         boolean headless = false;
+        boolean rlMode   = false;
+        int rlPort       = 5555;
+
         for (String arg : args) {
-            if (arg.equals("--headless")) {
-                headless = true;
-            }
+            if (arg.equals("--headless")) headless = true;
+            if (arg.equals("--rl"))       { rlMode = true; headless = true; } // RL forces headless
+            if (arg.startsWith("--port=")) rlPort = Integer.parseInt(arg.substring(7));
         }
 
-        Main app = new Main(headless);   // ONE object only
+        Main app = new Main(headless, rlMode, rlPort);
 
         if (headless) {
             AppSettings settings = new AppSettings(true);
-            settings.setAudioRenderer(null);   // no sound system
+            settings.setAudioRenderer(null);
             settings.setFrameRate(-1);
             app.setSettings(settings);
-            app.setShowSettings(false);        // no settings dialog
+            app.setShowSettings(false);
             app.start(JmeContext.Type.Headless);
         } else {
             app.start();
         }
     }
 
-    /**
-     * Creates a coloured box, attaches it to the scene, and returns it (helper method).
-     * @param name   The name of the geometry.
-     * @param width  Half-width of the box.
-     * @param height Half-height of the box.
-     * @param depth  Half-depth of the box.
-     * @param mat    Path to the material definition (.j3md).
-     * @param color  The colour of the box.
-     * @return The created Geometry, so the caller can move it.
-     */
+    /** Helper: creates a coloured box and attaches it to the scene. */
     private Geometry createBox(String name, float width, float height, float depth, String mat, ColorRGBA color) {
 
         Box box = new Box(width, height, depth);
@@ -89,33 +87,29 @@ public class Main extends SimpleApplication {
         return geometry;
     }
 
-    // Called once at startup: builds the scene, spawns the knight, sets up lights and camera
+    // Called once at startup
     @Override
     public void simpleInitApp() {
 
         float floorHeight = 0.1f;
 
-        // Config and factory are created once and shared
         GameConfig config = new GameConfig("game.properties");
-        EnemyFactory enemyFactory = new EnemyFactory(config, eventBus, assetManager, guiNode, rootNode, settings.getHeight());
+        EnemyFactory enemyFactory = new EnemyFactory(config, eventBus, assetManager, guiNode, rootNode,
+                headless ? 600 : settings.getHeight());
 
-        // Arena (floor, walls, pillars)
         arena = new Arena(assetManager, config);
         rootNode.attachChild(arena.getRoot());
 
         raySensor   = new RaySensor(config);
         observation = new Observation(config);
 
-        // Knight body and facing indicator (red nose)
         float knightHeight = 1f;
         Geometry knightGeo = createBox("Knight", 0.5f, knightHeight, 0.5f, LIGHTING, ColorRGBA.Blue);
         knightGeo.setShadowMode(ShadowMode.Cast);
 
         Health health = new Health(config.getFloat("knight.maxHealth"));
-
         knight = new Player("Knight", config.getFloat("knight.speed"), health, config);
 
-        // Keyboard and mouse only exist when we have a window
         if (!headless) {
             knight.setBrain(new PlayerInputBrain(inputManager));
         }
@@ -133,8 +127,8 @@ public class Main extends SimpleApplication {
             inputManager.setCursorVisible(false);
         }
 
-        // Knight health bar: updates from DamageEvents on the event bus
-        HealthBar knightBar = new HealthBar(assetManager, guiNode, 10, settings.getHeight() - 30, 200, 20, knight);
+        HealthBar knightBar = new HealthBar(assetManager, guiNode, 10,
+                (headless ? 600 : settings.getHeight()) - 30, 200, 20, knight);
         knight.setEventBus(eventBus);
         eventBus.subscribe(knightBar);
 
@@ -151,46 +145,112 @@ public class Main extends SimpleApplication {
         ambient.setColor(ColorRGBA.White.mult(0.3f));
         rootNode.addLight(ambient);
 
-        // Shadows and flyCam need the screen / input, so skip them in headless mode
         if (!headless) {
             DirectionalLightShadowRenderer shadowRenderer = new DirectionalLightShadowRenderer(assetManager, 1024, 3);
             shadowRenderer.setLight(sun);
             viewPort.addProcessor(shadowRenderer);
-
             flyCam.setEnabled(false);
         }
 
-        startNanos = System.nanoTime();
+        // --- RL mode setup ---
+        if (rlMode) {
+            // Give the first Brute a RemoteTrainingBrain so Python drives it.
+            Brute firstBrute = waveManager.getFirstLivingBrute();
+            if (firstBrute != null) {
+                bruteBrain = new RemoteTrainingBrain();
+                firstBrute.setBrain(bruteBrain);
+            }
+
+            bridge = new RLBridge();
+            try {
+                bridge.start(rlPort);
+            } catch (IOException e) {
+                throw new RuntimeException("Could not start RLBridge on port " + rlPort, e);
+            }
+        }
     }
 
     // Called every frame by jMonkeyEngine
     @Override
     public void simpleUpdate(float tpf) {
-
-        if (!headless) {
+        if (rlMode) {
+            rlLoopOnce();          // Python drives timing: wait for a command, process, reply
+        } else if (!headless) {
             step(tpf);
             updateCamera();
-            
         }
     }
 
-    /** All game logic for one update. RL training will call this later. */
+    /** One round-trip with Python: receive command, apply, send observation. */
+    private void rlLoopOnce() {
+        try {
+            String line = bridge.receive();
+            if (line == null || line.equals("QUIT")) {
+                bridge.close();
+                stop();
+                return;
+            }
+
+            String[] tok = line.trim().split("\\s+");
+
+            if (tok[0].equals("STEP") && tok.length >= 5) {
+                float mx     = Float.parseFloat(tok[1]);
+                float mz     = Float.parseFloat(tok[2]);
+                float turn   = Float.parseFloat(tok[3]);
+                boolean atk  = tok[4].equals("1");
+
+                Action a = new Action(new Vector3f(mx, 0, mz), turn, atk, false, false);
+                if (bruteBrain != null) bruteBrain.setAction(a);
+
+                step(FIXED_DT);
+            }
+            // RESET handling will come on Day 4.
+
+            sendObservation();
+
+        } catch (IOException e) {
+            System.out.println("[RLBridge] connection error: " + e.getMessage());
+            stop();
+        }
+    }
+
+    /** Builds the Brute's observation and sends it to Python as one line. */
+    private void sendObservation() {
+        Brute brute = waveManager.getFirstLivingBrute();
+        if (brute == null) {
+            // No living brute: send zeros and done=true so Python knows to reset.
+            StringBuilder sb = new StringBuilder("OBS");
+            for (int i = 0; i < Observation.LENGTH; i++) sb.append(" 0");
+            sb.append(" 0 true");
+            bridge.send(sb.toString());
+            return;
+        }
+
+        float[] rays = raySensor.scan(
+                brute.getNode().getWorldTranslation(),
+                brute.getNode().getLocalRotation(),
+                arena.getObstacles()
+        );
+        float[] obs = observation.toArray(brute, knight, rays);
+
+        float reward = 0f;        // reward comes on Day 4
+        boolean done = false;
+
+        StringBuilder sb = new StringBuilder("OBS");
+        for (float v : obs) sb.append(" ").append(v);
+        sb.append(" ").append(reward).append(" ").append(done);
+        bridge.send(sb.toString());
+    }
+
+    /** All game logic for one update. Called by both the render loop and RL mode. */
     public void step(float dt) {
         knight.update(dt);
         waveManager.update(dt);
-
-        // jME only refreshes world transforms during rendering; in headless mode
-        // (and sometimes before the first render frame) they may be stale.
-        // Calling this here ensures ray origins and wall positions are up to date.
         rootNode.updateGeometricState();
 
-        printSensorDebug(dt);
+        if (!rlMode) printSensorDebug(dt);   // keep the old sanity print only in interactive mode
     }
 
-    /**
-     * Prints ray values for the first living Brute once per second.
-     * Remove or comment out this method once Task 1 is verified.
-     */
     private void printSensorDebug(float dt) {
         sensorPrintTimer += dt;
         if (sensorPrintTimer < 1f) return;
@@ -213,13 +273,10 @@ public class Main extends SimpleApplication {
         System.out.println(sb);
     }
 
-    /** Camera follows behind the knight (needs a window, so not used in headless mode). */
     private void updateCamera() {
         Vector3f knightPos = knight.getNode().getLocalTranslation();
         Vector3f offset = new Vector3f(0, 4, 8);
-
         offset = knight.getNode().getLocalRotation().mult(offset);
-
         cam.setLocation(knightPos.add(offset));
         cam.lookAt(knightPos.add(0, 1, 0), Vector3f.UNIT_Y);
     }
