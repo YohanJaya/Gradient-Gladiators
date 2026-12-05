@@ -28,7 +28,9 @@ public class Arena {
         return geometry;
     }
 
-    private final Node root = new Node("arena");
+    private final Node root      = new Node("arena");
+    // Walls and pillars only – used by RaySensor so the floor is not hit.
+    private final Node obstacles = new Node("arena-obstacles");
 
     public Arena(AssetManager assetManager, GameConfig config) {
 
@@ -40,7 +42,8 @@ public class Arena {
         Geometry geometry = new Geometry("arena", box);
         geometry.setMaterial(litMaterial(assetManager, mossGreen));
         root.attachChild(geometry);
-        
+
+        root.attachChild(obstacles);
         buildWalls(assetManager, arenaSize, config.getInt("arena.wallHeight"), config.getInt("arena.wallThickness"));
         buildPillars(assetManager, arenaSize, config.getInt("arena.pillarSize"), config.getInt("arena.pillarHeight"));
     }
@@ -49,19 +52,19 @@ public class Arena {
 
         Geometry backWallGeo = helperBuildWall(assetManager, "Back Wall", size / 2f, height / 2f, thickness / 2f);
         backWallGeo.setLocalTranslation(0, height / 2f, -size / 2f);
-        root.attachChild(backWallGeo);
+        obstacles.attachChild(backWallGeo);
 
         Geometry leftWallGeo = helperBuildWall(assetManager, "Left Wall", thickness / 2f, height / 2f, size / 2f);
         leftWallGeo.setLocalTranslation(-size / 2f, height / 2f, 0);
-        root.attachChild(leftWallGeo);
+        obstacles.attachChild(leftWallGeo);
 
         Geometry frontWallGeo = helperBuildWall(assetManager, "Front Wall", size / 2f, height / 2f, thickness / 2f);
         frontWallGeo.setLocalTranslation(0, height / 2f, size / 2f);
-        root.attachChild(frontWallGeo);
+        obstacles.attachChild(frontWallGeo);
 
         Geometry rightWallGeo = helperBuildWall(assetManager, "Right Wall", thickness / 2f, height / 2f, size / 2f);
         rightWallGeo.setLocalTranslation(size / 2f, height / 2f, 0);
-        root.attachChild(rightWallGeo);
+        obstacles.attachChild(rightWallGeo);
 
     }   
 
@@ -75,9 +78,10 @@ public class Arena {
         for (int i = 0; i < positions.length; i++) {
             Geometry pillar = helperBuildWall(assetManager, "Pillar" + i, half, y, half);
             pillar.setLocalTranslation(positions[i][0], y, positions[i][1]);
-            root.attachChild(pillar);
+            obstacles.attachChild(pillar);
         }
     }
 
-    public Node getRoot() { return root; }
+    public Node getRoot()      { return root; }
+    public Node getObstacles() { return obstacles; }
 }

@@ -148,6 +148,10 @@ public abstract class Character extends Entity {
         return brain;
     }
 
+    public boolean isSwordReady() {
+        return swordSwingAbility != null && swordSwingAbility.isReady();
+    }
+
     public void setSwordSwing(SwordSwing swordSwing) {
         this.swordSwingAbility = swordSwing;
     }

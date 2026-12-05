@@ -23,6 +23,13 @@ public class Main extends SimpleApplication {
     private Player knight;
     private WaveManager waveManager;
     private EventBus eventBus = new EventBus();
+    private Arena arena;
+
+    private RaySensor raySensor;
+    private Observation observation;
+
+    // Accumulates time between sensor debug prints (1-second interval)
+    private float sensorPrintTimer = 0f;
 
     private final boolean headless;
 
@@ -93,8 +100,11 @@ public class Main extends SimpleApplication {
         EnemyFactory enemyFactory = new EnemyFactory(config, eventBus, assetManager, guiNode, rootNode, settings.getHeight());
 
         // Arena (floor, walls, pillars)
-        Arena arena = new Arena(assetManager, config);
+        arena = new Arena(assetManager, config);
         rootNode.attachChild(arena.getRoot());
+
+        raySensor   = new RaySensor(config);
+        observation = new Observation(config);
 
         // Knight body and facing indicator (red nose)
         float knightHeight = 1f;
@@ -168,6 +178,39 @@ public class Main extends SimpleApplication {
     public void step(float dt) {
         knight.update(dt);
         waveManager.update(dt);
+
+        // jME only refreshes world transforms during rendering; in headless mode
+        // (and sometimes before the first render frame) they may be stale.
+        // Calling this here ensures ray origins and wall positions are up to date.
+        rootNode.updateGeometricState();
+
+        printSensorDebug(dt);
+    }
+
+    /**
+     * Prints ray values for the first living Brute once per second.
+     * Remove or comment out this method once Task 1 is verified.
+     */
+    private void printSensorDebug(float dt) {
+        sensorPrintTimer += dt;
+        if (sensorPrintTimer < 1f) return;
+        sensorPrintTimer = 0f;
+
+        Brute firstBrute = waveManager.getFirstLivingBrute();
+        if (firstBrute == null) return;
+
+        float[] rays = raySensor.scan(
+            firstBrute.getNode().getWorldTranslation(),
+            firstBrute.getNode().getLocalRotation(),
+            arena.getObstacles()
+        );
+
+        StringBuilder sb = new StringBuilder("[RaySensor] rays (0=wall, 1=open): ");
+        for (int i = 0; i < rays.length; i++) {
+            sb.append(String.format("%.2f", rays[i]));
+            if (i < rays.length - 1) sb.append(", ");
+        }
+        System.out.println(sb);
     }
 
     /** Camera follows behind the knight (needs a window, so not used in headless mode). */

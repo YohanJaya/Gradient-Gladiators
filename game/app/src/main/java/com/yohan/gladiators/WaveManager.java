@@ -131,4 +131,9 @@ public class WaveManager {
     public int getCurrentWave() {
         return currentWave;
     }
+
+    /** Returns the first Brute that is still alive, or null if the wave is empty. */
+    public Brute getFirstLivingBrute() {
+        return aliveBrutes.isEmpty() ? null : aliveBrutes.get(0);
+    }
 }
