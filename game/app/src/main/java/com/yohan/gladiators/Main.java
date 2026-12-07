@@ -39,6 +39,10 @@ public class Main extends SimpleApplication {
     private RLBridge bridge;
     private RemoteTrainingBrain bruteBrain;   // created once, reused across every RESET
 
+    private int episodeStep = 0;
+    private static final int MAX_EPISODE_STEPS = 500;
+    private static final float SUCCESS_DISTANCE = 2.0f;
+
     public Main(boolean headless, boolean rlMode, int rlPort) {
         this.headless = headless;
         this.rlMode   = rlMode;
@@ -204,9 +208,11 @@ public class Main extends SimpleApplication {
                 if (bruteBrain != null) bruteBrain.setAction(a);
 
                 step(FIXED_DT);
+                episodeStep++;
             }
             else if (tok[0].equals("RESET")) {
                 waveManager.resetWave();
+                episodeStep = 0;
                 waveManager.startWave(1);
 
                 // Hand the SAME puppet brain to the fresh Brute (don't make a new one)
@@ -247,8 +253,20 @@ public class Main extends SimpleApplication {
         );
         float[] obs = observation.toArray(brute, knight, rays);
 
-        float reward = 0f;        // reward comes next (second half of Day 4)
+        Vector3f delta = knight.getNode().getWorldTranslation().subtract(brute.getNode().getWorldTranslation());
+        delta.y = 0;
+        float distanceToKnight = delta.length();
+
+        float reward = -0.01f * distanceToKnight;
         boolean done = false;
+
+        if (distanceToKnight < SUCCESS_DISTANCE) {
+            reward = 10f;
+            done = true;
+        } else if (episodeStep >= MAX_EPISODE_STEPS) {
+            reward = 0f;
+            done = true;
+        }
 
         StringBuilder sb = new StringBuilder("OBS");
         for (float v : obs) sb.append(" ").append(v);

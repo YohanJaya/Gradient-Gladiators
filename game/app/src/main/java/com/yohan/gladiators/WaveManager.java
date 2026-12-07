@@ -152,6 +152,7 @@ public class WaveManager {
         aliveBrutes.clear();
         won = false;
         lost = false;
+        
 
         float knightHeight = 1f;   // same value Main uses when creating the Knight
         knight.getNode().setLocalTranslation(

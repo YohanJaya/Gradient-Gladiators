@@ -50,9 +50,18 @@ class GladiatorEnv(gym.Env):
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
-        # Day 3: no real RESET on the Java side yet. Just do one idle step
-        # to get a fresh observation.
-        obs, _, _, _ = self._send_step([0.0, 0.0, 0.0, 0.0])
+        self._wfile.write("RESET\n")
+        self._wfile.flush()
+
+        reply = self._rfile.readline()
+        if not reply:
+            raise ConnectionError("Java bridge closed the connection during RESET")
+
+        tok = reply.strip().split()
+        if tok[0] != "OBS" or len(tok) != 1 + OBS_LENGTH + 2:
+            raise ValueError(f"Bad RESET reply from Java: {reply!r}")
+
+        obs = np.array([float(x) for x in tok[1:1 + OBS_LENGTH]], dtype=np.float32)
         return obs, {}
 
     def step(self, action):
@@ -92,6 +101,8 @@ class GladiatorEnv(gym.Env):
             raise ValueError(f"Bad reply from Java: {reply!r}")
 
         obs    = np.array([float(x) for x in tok[1:1 + OBS_LENGTH]], dtype=np.float32)
+        
+        
         reward = float(tok[1 + OBS_LENGTH])
         done   = tok[2 + OBS_LENGTH].lower() == "true"
         return obs, reward, done, {}
