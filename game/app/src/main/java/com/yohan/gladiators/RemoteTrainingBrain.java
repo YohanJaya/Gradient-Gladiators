@@ -13,6 +13,7 @@ package com.yohan.gladiators;
  */
 public class RemoteTrainingBrain implements Brain {
 
+
     private Action current = Action.idle();
 
     public void setAction(Action a) {

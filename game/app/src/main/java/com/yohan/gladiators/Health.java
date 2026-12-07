@@ -42,6 +42,10 @@ public class Health {
     public float getMax() {
         return this.max;
     }
+    public void reset() {
+        this.current = this.max;
+    }
+
 
 
 }

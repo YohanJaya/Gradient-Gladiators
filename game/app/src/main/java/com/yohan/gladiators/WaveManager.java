@@ -136,4 +136,29 @@ public class WaveManager {
     public Brute getFirstLivingBrute() {
         return aliveBrutes.isEmpty() ? null : aliveBrutes.get(0);
     }
+
+    public void resetWave(){
+
+        for (Brute brute : aliveBrutes) {
+            brute.getNode().removeFromParent();
+            knight.removeTarget(brute);
+            if (brute.getHealthBar() != null) {
+                brute.getHealthBar().hide();
+            }
+        }
+
+        currentWave = 0;
+        waveTime = 0f;
+        aliveBrutes.clear();
+        won = false;
+        lost = false;
+
+        float knightHeight = 1f;   // same value Main uses when creating the Knight
+        knight.getNode().setLocalTranslation(
+            0,
+            config.getFloat("arena.floorHeight") + knightHeight,
+            0
+        );
+        knight.getHealth().reset();
+    }
 }

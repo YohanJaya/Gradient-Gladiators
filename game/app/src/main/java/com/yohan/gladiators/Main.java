@@ -33,11 +33,11 @@ public class Main extends SimpleApplication {
     private float sensorPrintTimer = 0f;
 
     private final boolean headless;
-    private final boolean rlMode;         // NEW: drives the game from Python
-    private final int rlPort;             // NEW: TCP port to listen on
+    private final boolean rlMode;         // drives the game from Python
+    private final int rlPort;             // TCP port to listen on
 
-    private RLBridge bridge;              // NEW
-    private RemoteTrainingBrain bruteBrain; // NEW
+    private RLBridge bridge;
+    private RemoteTrainingBrain bruteBrain;   // created once, reused across every RESET
 
     public Main(boolean headless, boolean rlMode, int rlPort) {
         this.headless = headless;
@@ -154,10 +154,11 @@ public class Main extends SimpleApplication {
 
         // --- RL mode setup ---
         if (rlMode) {
-            // Give the first Brute a RemoteTrainingBrain so Python drives it.
+            // Create ONE puppet brain, remember it in the field, hand it to the first Brute.
+            bruteBrain = new RemoteTrainingBrain();
+
             Brute firstBrute = waveManager.getFirstLivingBrute();
             if (firstBrute != null) {
-                bruteBrain = new RemoteTrainingBrain();
                 firstBrute.setBrain(bruteBrain);
             }
 
@@ -204,7 +205,20 @@ public class Main extends SimpleApplication {
 
                 step(FIXED_DT);
             }
-            // RESET handling will come on Day 4.
+            else if (tok[0].equals("RESET")) {
+                waveManager.resetWave();
+                waveManager.startWave(1);
+
+                // Hand the SAME puppet brain to the fresh Brute (don't make a new one)
+                Brute fresh = waveManager.getFirstLivingBrute();
+                if (fresh != null && bruteBrain != null) {
+                    fresh.setBrain(bruteBrain);
+                    bruteBrain.setAction(Action.idle());
+                }
+            }
+            else {
+                System.out.println("[RLBridge] unknown command: " + line);
+            }
 
             sendObservation();
 
@@ -233,7 +247,7 @@ public class Main extends SimpleApplication {
         );
         float[] obs = observation.toArray(brute, knight, rays);
 
-        float reward = 0f;        // reward comes on Day 4
+        float reward = 0f;        // reward comes next (second half of Day 4)
         boolean done = false;
 
         StringBuilder sb = new StringBuilder("OBS");
