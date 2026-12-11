@@ -18,7 +18,6 @@ import java.io.IOException;
 public class Main extends SimpleApplication {
 
     private static final String LIGHTING = "Common/MatDefs/Light/Lighting.j3md";
-
     private static final float FIXED_DT = 1f / 30f;
 
     private Player knight;
@@ -29,19 +28,19 @@ public class Main extends SimpleApplication {
     private RaySensor raySensor;
     private Observation observation;
 
-    // Accumulates time between sensor debug prints (1-second interval)
     private float sensorPrintTimer = 0f;
 
     private final boolean headless;
-    private final boolean rlMode;         // drives the game from Python
-    private final int rlPort;             // TCP port to listen on
+    private final boolean rlMode;
+    private final int rlPort;
 
     private RLBridge bridge;
-    private RemoteTrainingBrain bruteBrain;   // created once, reused across every RESET
+    private RemoteTrainingBrain bruteBrain;
+
+    private RewardFunction rewardFn;
 
     private int episodeStep = 0;
     private static final int MAX_EPISODE_STEPS = 500;
-    private static final float SUCCESS_DISTANCE = 2.0f;
 
     public Main(boolean headless, boolean rlMode, int rlPort) {
         this.headless = headless;
@@ -50,14 +49,13 @@ public class Main extends SimpleApplication {
     }
 
     public static void main(String[] args) {
-
         boolean headless = false;
         boolean rlMode   = false;
         int rlPort       = 5555;
 
         for (String arg : args) {
             if (arg.equals("--headless")) headless = true;
-            if (arg.equals("--rl"))       { rlMode = true; } // RL forces headless
+            if (arg.equals("--rl"))       rlMode = true;
             if (arg.startsWith("--port=")) rlPort = Integer.parseInt(arg.substring(7));
         }
 
@@ -75,26 +73,20 @@ public class Main extends SimpleApplication {
         }
     }
 
-    /** Helper: creates a coloured box and attaches it to the scene. */
     private Geometry createBox(String name, float width, float height, float depth, String mat, ColorRGBA color) {
-
         Box box = new Box(width, height, depth);
         Geometry geometry = new Geometry(name, box);
         Material material = new Material(assetManager, mat);
-
         material.setColor("Diffuse", color);
         material.setColor("Ambient", color);
         material.setBoolean("UseMaterialColors", true);
         geometry.setMaterial(material);
-
         rootNode.attachChild(geometry);
         return geometry;
     }
 
-    // Called once at startup
     @Override
     public void simpleInitApp() {
-
         float floorHeight = 0.1f;
 
         GameConfig config = new GameConfig("game.properties");
@@ -139,7 +131,8 @@ public class Main extends SimpleApplication {
         waveManager = new WaveManager(enemyFactory, knight, config, 1);
         waveManager.startWave(1);
 
-        // Lights are plain scene objects, so they are fine in headless mode
+        rewardFn = new BruteRewardFunction();
+
         DirectionalLight sun = new DirectionalLight();
         sun.setDirection(new Vector3f(-1, -2, -3).normalizeLocal());
         sun.setColor(ColorRGBA.White);
@@ -156,9 +149,7 @@ public class Main extends SimpleApplication {
             flyCam.setEnabled(false);
         }
 
-        // --- RL mode setup ---
         if (rlMode) {
-            // Create ONE puppet brain, remember it in the field, hand it to the first Brute.
             bruteBrain = new RemoteTrainingBrain();
 
             Brute firstBrute = waveManager.getFirstLivingBrute();
@@ -175,19 +166,16 @@ public class Main extends SimpleApplication {
         }
     }
 
-    // Called every frame by jMonkeyEngine
     @Override
     public void simpleUpdate(float tpf) {
         if (rlMode) {
-            rlLoopOnce();          // Python drives timing: wait for a command, process, reply
-            if (!headless) updateCamera();
+            rlLoopOnce();
         } else if (!headless) {
             step(tpf);
             updateCamera();
         }
     }
 
-    /** One round-trip with Python: receive command, apply, send observation. */
     private void rlLoopOnce() {
         try {
             String line = bridge.receive();
@@ -216,12 +204,13 @@ public class Main extends SimpleApplication {
                 episodeStep = 0;
                 waveManager.startWave(1);
 
-                // Hand the SAME puppet brain to the fresh Brute (don't make a new one)
                 Brute fresh = waveManager.getFirstLivingBrute();
                 if (fresh != null && bruteBrain != null) {
                     fresh.setBrain(bruteBrain);
                     bruteBrain.setAction(Action.idle());
                 }
+
+                rewardFn.reset();
             }
             else {
                 System.out.println("[RLBridge] unknown command: " + line);
@@ -235,14 +224,12 @@ public class Main extends SimpleApplication {
         }
     }
 
-    /** Builds the Brute's observation and sends it to Python as one line. */
     private void sendObservation() {
         Brute brute = waveManager.getFirstLivingBrute();
         if (brute == null) {
-            // No living brute: send zeros and done=true so Python knows to reset.
             StringBuilder sb = new StringBuilder("OBS");
             for (int i = 0; i < Observation.LENGTH; i++) sb.append(" 0");
-            sb.append(" 0 true");
+            sb.append(" -10 true");
             bridge.send(sb.toString());
             return;
         }
@@ -254,20 +241,8 @@ public class Main extends SimpleApplication {
         );
         float[] obs = observation.toArray(brute, knight, rays);
 
-        Vector3f delta = knight.getNode().getWorldTranslation().subtract(brute.getNode().getWorldTranslation());
-        delta.y = 0;
-        float distanceToKnight = delta.length();
-
-        float reward = -0.01f * distanceToKnight;
-        boolean done = false;
-
-        if (distanceToKnight < SUCCESS_DISTANCE) {
-            reward = 10f;
-            done = true;
-        } else if (episodeStep >= MAX_EPISODE_STEPS) {
-            reward = 0f;
-            done = true;
-        }
+        float reward = rewardFn.compute(brute, knight);
+        boolean done = rewardFn.isDone(brute, knight) || episodeStep >= MAX_EPISODE_STEPS;
 
         StringBuilder sb = new StringBuilder("OBS");
         for (float v : obs) sb.append(" ").append(v);
@@ -275,13 +250,12 @@ public class Main extends SimpleApplication {
         bridge.send(sb.toString());
     }
 
-    /** All game logic for one update. Called by both the render loop and RL mode. */
     public void step(float dt) {
         knight.update(dt);
         waveManager.update(dt);
         rootNode.updateGeometricState();
 
-        if (!rlMode) printSensorDebug(dt);   // keep the old sanity print only in interactive mode
+        if (!rlMode) printSensorDebug(dt);
     }
 
     private void printSensorDebug(float dt) {
