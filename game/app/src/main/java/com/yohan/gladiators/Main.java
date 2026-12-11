@@ -57,7 +57,7 @@ public class Main extends SimpleApplication {
 
         for (String arg : args) {
             if (arg.equals("--headless")) headless = true;
-            if (arg.equals("--rl"))       { rlMode = true; headless = true; } // RL forces headless
+            if (arg.equals("--rl"))       { rlMode = true; } // RL forces headless
             if (arg.startsWith("--port=")) rlPort = Integer.parseInt(arg.substring(7));
         }
 
@@ -180,6 +180,7 @@ public class Main extends SimpleApplication {
     public void simpleUpdate(float tpf) {
         if (rlMode) {
             rlLoopOnce();          // Python drives timing: wait for a command, process, reply
+            if (!headless) updateCamera();
         } else if (!headless) {
             step(tpf);
             updateCamera();

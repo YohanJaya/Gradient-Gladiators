@@ -26,7 +26,13 @@ venv/
 training/runs/
 training/checkpoints/
 training/tensorboard/
+training/tb_logs/
+training/models/
 *.zip
+*.pt
+*.pth
+*.ckpt
+*.pkl
 
 # Game telemetry logs
 analytics/data/raw/
