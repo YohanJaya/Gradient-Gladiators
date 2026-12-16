@@ -137,6 +137,10 @@ public class WaveManager {
         return aliveBrutes.isEmpty() ? null : aliveBrutes.get(0);
     }
 
+    public List<Brute> getAliveBrutes() {
+        return aliveBrutes;
+    }
+
     public void resetWave(){
 
         for (Brute brute : aliveBrutes) {

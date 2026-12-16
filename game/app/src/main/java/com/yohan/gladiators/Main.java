@@ -131,6 +131,12 @@ public class Main extends SimpleApplication {
         waveManager = new WaveManager(enemyFactory, knight, config, 1);
         waveManager.startWave(1);
 
+        // Non-RL mode: swap each Brute's default FSM brain for the trained
+        // ONNX policy so the demo runs with no Python attached.
+        if (!rlMode) {
+            swapBrutesToOnnx();
+        }
+
         rewardFn = new BruteRewardFunction();
 
         DirectionalLight sun = new DirectionalLight();
@@ -171,8 +177,17 @@ public class Main extends SimpleApplication {
         if (rlMode) {
             rlLoopOnce();
         } else if (!headless) {
+            swapBrutesToOnnx();
             step(tpf);
             updateCamera();
+        }
+    }
+
+    private void swapBrutesToOnnx() {
+        for (Brute brute : waveManager.getAliveBrutes()) {
+            if (brute.getBrain() instanceof OnnxBrain) continue;
+            brute.setBrain(new OnnxBrain(
+                    "../models/fight_brute.onnx", knight, raySensor, observation, arena));
         }
     }
 

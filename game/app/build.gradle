@@ -19,6 +19,8 @@ dependencies {
     implementation "org.jmonkeyengine:jme3-core:${jmeVersion}"
     runtimeOnly "org.jmonkeyengine:jme3-desktop:${jmeVersion}"
     runtimeOnly "org.jmonkeyengine:jme3-lwjgl3:${jmeVersion}"
+
+    implementation 'com.microsoft.onnxruntime:onnxruntime:1.17.0'
 }
 
 // Apply a specific Java toolchain to ease working on different environments.
