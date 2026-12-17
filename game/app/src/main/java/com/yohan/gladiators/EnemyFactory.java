@@ -17,7 +17,10 @@ public class EnemyFactory {
     private final Node guiNode;
     private final Node rootNode;
     private final int screenHeight;
+    private final ProjectilePool projectilePool;
     private int bruteBarSlot = 0;
+
+    private static final int ARROW_POOL_SIZE = 32;
 
     public EnemyFactory(GameConfig config, EventBus eventBus, AssetManager assetManager, Node guiNode, Node rootNode, int screenHeight) {
 
@@ -27,10 +30,19 @@ public class EnemyFactory {
         this.guiNode = guiNode;
         this.rootNode = rootNode;
         this.screenHeight = screenHeight;
+        this.projectilePool = new ProjectilePool(assetManager, rootNode, config, ARROW_POOL_SIZE);
     }
 
     public void resetBarSlot() {
         bruteBarSlot = 0;
+    }
+
+    public void updateProjectiles(float tpf) {
+        projectilePool.update(tpf);
+    }
+
+    public void clearProjectiles() {
+        projectilePool.clear();
     }
 
     public Brute createBrute(Vector3f position, Character target) {
@@ -64,7 +76,7 @@ public class EnemyFactory {
         Health archerHealth = new Health(config.getFloat("archer.maxHealth"));
         float speed = config.getFloat("archer.speed");
 
-        Archer archer = new Archer("Archer", speed, archerHealth, config);
+        Archer archer = new Archer("Archer", speed, archerHealth, config, projectilePool);
         archer.addTarget(target);
         archer.setEventBus(eventBus);
 

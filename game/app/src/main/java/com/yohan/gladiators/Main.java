@@ -22,6 +22,7 @@ public class Main extends SimpleApplication {
 
     private Player knight;
     private WaveManager waveManager;
+    private EnemyFactory enemyFactory;
     private EventBus eventBus = new EventBus();
     private Arena arena;
 
@@ -90,7 +91,7 @@ public class Main extends SimpleApplication {
         float floorHeight = 0.1f;
 
         GameConfig config = new GameConfig("game.properties");
-        EnemyFactory enemyFactory = new EnemyFactory(config, eventBus, assetManager, guiNode, rootNode,
+        enemyFactory = new EnemyFactory(config, eventBus, assetManager, guiNode, rootNode,
                 headless ? 600 : settings.getHeight());
 
         arena = new Arena(assetManager, config);
@@ -216,6 +217,7 @@ public class Main extends SimpleApplication {
             }
             else if (tok[0].equals("RESET")) {
                 waveManager.resetWave();
+                enemyFactory.clearProjectiles();
                 episodeStep = 0;
                 waveManager.startWave(1);
 
@@ -268,6 +270,7 @@ public class Main extends SimpleApplication {
     public void step(float dt) {
         knight.update(dt);
         waveManager.update(dt);
+        enemyFactory.updateProjectiles(dt);
         rootNode.updateGeometricState();
 
         if (!rlMode) printSensorDebug(dt);

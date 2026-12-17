@@ -9,13 +9,14 @@ public class Archer extends Character {
     private final float preferredDistance;
     private HealthBar healthBar;
 
-    public Archer(String name, float speed, Health health, GameConfig config) {
+    public Archer(String name, float speed, Health health, GameConfig config, ProjectilePool pool) {
         super(name, speed, health);
         float cooldown = config.getFloat("archer.arrowCooldown");
         float range    = config.getFloat("archer.arrowRange");
         float damage   = config.getFloat("archer.arrowDamage");
+        float arrowSpd = config.getFloat("archer.arrowSpeed");
         this.preferredDistance = config.getFloat("archer.preferredDistance");
-        setArrowShot(new ArrowShot(cooldown, range, damage, TARGETS));
+        setArrowShot(new ArrowShot(cooldown, range, damage, arrowSpd, TARGETS, pool));
     }
 
     public void addTarget(Character target) {
