@@ -54,3 +54,4 @@ Werkzeug==3.1.9
 torch
 onnx
 onnxruntime
+onnxscript

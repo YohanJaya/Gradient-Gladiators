@@ -187,7 +187,7 @@ public class Main extends SimpleApplication {
         for (Brute brute : waveManager.getAliveBrutes()) {
             if (brute.getBrain() instanceof OnnxBrain) continue;
             brute.setBrain(new OnnxBrain(
-                    "../models/fight_brute.onnx", knight, raySensor, observation, arena));
+                    "../../models/fight_brute.onnx", knight, raySensor, observation, arena));
         }
     }
 

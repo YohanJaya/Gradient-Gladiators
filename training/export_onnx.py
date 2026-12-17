@@ -26,11 +26,17 @@ class PolicyWrapper(nn.Module):
     def __init__(self, policy):
         super().__init__()
         self.policy = policy
+        space = policy.action_space
+        self.register_buffer("low", torch.as_tensor(space.low, dtype=torch.float32))
+        self.register_buffer("high", torch.as_tensor(space.high, dtype=torch.float32))
 
     def forward(self, obs: torch.Tensor) -> torch.Tensor:
-        # deterministic=True -> mean of the Gaussian for continuous dims
-        actions, _, _ = self.policy(obs, deterministic=True)
-        return actions
+        # Skip the Normal distribution (not traceable): the deterministic
+        # action is just the mean, clipped to the action bounds like SB3 does.
+        features = self.policy.extract_features(obs)
+        latent_pi = self.policy.mlp_extractor.forward_actor(features)
+        mean = self.policy.action_net(latent_pi)
+        return torch.max(torch.min(mean, self.high), self.low)
 
 
 def main():
