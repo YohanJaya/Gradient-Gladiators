@@ -9,6 +9,7 @@ public abstract class Character extends Entity {
     private Brain brain;
     private Dash dashAbility;
     private SwordSwing swordSwingAbility;
+    private ArrowShot arrowShotAbility;
     private ShieldBlock shieldBlockAbility;
 
     private float blockTimeLeft = 0f;   // seconds of blocking left (0 = not blocking)
@@ -96,6 +97,9 @@ public abstract class Character extends Entity {
         if (swordSwingAbility != null) {
             swordSwingAbility.use(this);
         }
+        if (arrowShotAbility != null) {
+            arrowShotAbility.use(this);
+        }
     }
 
     public void dash() {
@@ -113,6 +117,7 @@ public abstract class Character extends Entity {
     public void update(float tpf) {
 
         if (swordSwingAbility != null) swordSwingAbility.update(tpf);
+        if (arrowShotAbility != null) arrowShotAbility.update(tpf);
         if (dashAbility != null) dashAbility.update(tpf);
         if (shieldBlockAbility != null) shieldBlockAbility.update(tpf);
 
@@ -154,6 +159,14 @@ public abstract class Character extends Entity {
 
     public void setSwordSwing(SwordSwing swordSwing) {
         this.swordSwingAbility = swordSwing;
+    }
+
+    public boolean isArrowReady() {
+        return arrowShotAbility != null && arrowShotAbility.isReady();
+    }
+
+    public void setArrowShot(ArrowShot arrowShot) {
+        this.arrowShotAbility = arrowShot;
     }
 
     public void setDash(Dash dash) {

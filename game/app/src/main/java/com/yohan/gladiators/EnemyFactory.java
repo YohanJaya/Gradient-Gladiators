@@ -59,6 +59,32 @@ public class EnemyFactory {
         return brute;
     }
 
+    public Archer createArcher(Vector3f position, Character target) {
+
+        Health archerHealth = new Health(config.getFloat("archer.maxHealth"));
+        float speed = config.getFloat("archer.speed");
+
+        Archer archer = new Archer("Archer", speed, archerHealth, config);
+        archer.addTarget(target);
+        archer.setEventBus(eventBus);
+
+        float barY = screenHeight - 60 - bruteBarSlot * 25;
+        bruteBarSlot++;
+        HealthBar archerBar = new HealthBar(assetManager, guiNode, 10, barY, 200, 20, archer);
+        archer.setHealthBar(archerBar);
+        eventBus.subscribe(archerBar);
+
+        Geometry archerGeo = createBox("Archer", config.getFloat("archer.width"),
+                config.getFloat("archer.height"), config.getFloat("archer.depth"), ColorRGBA.Green);
+        archerGeo.setShadowMode(ShadowMode.Cast);
+        archer.getNode().attachChild(archerGeo);
+
+        archer.getNode().setLocalTranslation(position);
+        rootNode.attachChild(archer.getNode());
+
+        return archer;
+    }
+
     private Geometry createBox(String name, float halfX, float halfY, float halfZ, ColorRGBA color) {
         Box box = new Box(halfX, halfY, halfZ);
         Geometry geometry = new Geometry(name, box);
