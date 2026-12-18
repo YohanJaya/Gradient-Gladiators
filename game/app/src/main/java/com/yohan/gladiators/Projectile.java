@@ -8,10 +8,16 @@ import com.jme3.scene.Spatial.CullHint;
 
 public class Projectile {
 
+    public interface Listener {
+        void onHit(Character owner, Character target);
+        void onMiss(Character owner);
+    }
+
     private static final float HIT_RADIUS = 0.7f;   // flat (XZ) distance that counts as touching a character
 
     private final Geometry geometry;
     private final float arenaHalfSize;
+    private final Listener listener;
 
     private final Vector3f position = new Vector3f();
     private final Vector3f velocity = new Vector3f();
@@ -21,9 +27,10 @@ public class Projectile {
     private float distanceLeft;
     private boolean active;
 
-    public Projectile(Geometry geometry, float arenaHalfSize) {
+    public Projectile(Geometry geometry, float arenaHalfSize, Listener listener) {
         this.geometry = geometry;
         this.arenaHalfSize = arenaHalfSize;
+        this.listener = listener;
         deactivate();
     }
 
@@ -68,6 +75,7 @@ public class Projectile {
             float dz = targetPos.z - position.z;
             if (dx * dx + dz * dz <= HIT_RADIUS * HIT_RADIUS) {
                 target.takeDamage(damage);
+                listener.onHit(owner, target);
                 deactivate();
                 return;
             }
@@ -75,6 +83,7 @@ public class Projectile {
 
         boolean outOfBounds = Math.abs(position.x) > arenaHalfSize || Math.abs(position.z) > arenaHalfSize;
         if (outOfBounds || distanceLeft <= 0) {
+            listener.onMiss(owner);
             deactivate();
             return;
         }

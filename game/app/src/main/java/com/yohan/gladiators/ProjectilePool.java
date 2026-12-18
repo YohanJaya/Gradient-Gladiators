@@ -15,9 +15,11 @@ import com.jme3.scene.shape.Box;
  * Fixed set of reusable arrows. Arrows are built once and hidden when idle,
  * so shooting never allocates scene objects mid-fight.
  */
-public class ProjectilePool {
+public class ProjectilePool implements Projectile.Listener {
 
     private final List<Projectile> projectiles = new ArrayList<>();
+    private int hits;
+    private int misses;
 
     public ProjectilePool(AssetManager assetManager, Node rootNode, GameConfig config, int size) {
         float arenaHalfSize = config.getInt("arena.size") / 2f;
@@ -31,7 +33,7 @@ public class ProjectilePool {
             Geometry arrow = new Geometry("Arrow" + i, new Box(0.04f, 0.04f, 0.4f));
             arrow.setMaterial(material);
             rootNode.attachChild(arrow);
-            projectiles.add(new Projectile(arrow, arenaHalfSize));
+            projectiles.add(new Projectile(arrow, arenaHalfSize, this));
         }
     }
 
@@ -44,6 +46,30 @@ public class ProjectilePool {
                 return;
             }
         }
+    }
+
+    @Override
+    public void onHit(Character owner, Character target) {
+        hits++;
+    }
+
+    @Override
+    public void onMiss(Character owner) {
+        misses++;
+    }
+
+    /** Arrow hits since the last call; reading resets the count. */
+    public int consumeHits() {
+        int n = hits;
+        hits = 0;
+        return n;
+    }
+
+    /** Arrows that expired without hitting since the last call; reading resets the count. */
+    public int consumeMisses() {
+        int n = misses;
+        misses = 0;
+        return n;
     }
 
     public void update(float tpf) {

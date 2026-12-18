@@ -37,6 +37,10 @@ public class EnemyFactory {
         bruteBarSlot = 0;
     }
 
+    public ProjectilePool getProjectilePool() {
+        return projectilePool;
+    }
+
     public void updateProjectiles(float tpf) {
         projectilePool.update(tpf);
     }

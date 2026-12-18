@@ -13,7 +13,7 @@ import com.jme3.math.Vector3f;
  *   [2]      cos of angle to Knight relative to brute facing  (-1..1)
  *   [3]      brute health fraction  (0..1)
  *   [4]      knight health fraction (0..1)
- *   [5]      sword ready: 1 if the brute's sword is off cooldown, else 0
+ *   [5]      attack ready: 1 if the sword or bow is off cooldown, else 0
  *   [6..13]  8 ray values from RaySensor (0..1 each)
  */
 public class Observation {
@@ -30,11 +30,11 @@ public class Observation {
     /**
      * Builds one observation for a Brute.
      *
-     * @param brute    the Brute being observed
+     * @param brute    the Brute or Archer being observed
      * @param knight   the Player (target)
      * @param rayHits  output of RaySensor.scan()
      */
-    public float[] toArray(Brute brute, Player knight, float[] rayHits) {
+    public float[] toArray(Character brute, Player knight, float[] rayHits) {
 
         float[] obs = new float[LENGTH];
 
@@ -60,7 +60,7 @@ public class Observation {
 
         // --- sword ready (1 = can attack now) ---
         // We check via the brute's sword cooldown left; 0 means ready.
-        obs[5] = brute.isSwordReady() ? 1f : 0f;
+        obs[5] = (brute.isSwordReady() || brute.isArrowReady()) ? 1f : 0f;
 
         // --- ray hits ---
         for (int i = 0; i < RaySensor.RAY_COUNT; i++) {

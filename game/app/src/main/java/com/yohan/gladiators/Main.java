@@ -34,6 +34,7 @@ public class Main extends SimpleApplication {
     private final boolean headless;
     private final boolean rlMode;
     private final int rlPort;
+    private final boolean archerMode;
 
     private RLBridge bridge;
     private RemoteTrainingBrain bruteBrain;
@@ -43,24 +44,27 @@ public class Main extends SimpleApplication {
     private int episodeStep = 0;
     private static final int MAX_EPISODE_STEPS = 500;
 
-    public Main(boolean headless, boolean rlMode, int rlPort) {
-        this.headless = headless;
-        this.rlMode   = rlMode;
-        this.rlPort   = rlPort;
+    public Main(boolean headless, boolean rlMode, int rlPort, boolean archerMode) {
+        this.headless   = headless;
+        this.rlMode     = rlMode;
+        this.rlPort     = rlPort;
+        this.archerMode = archerMode;
     }
 
     public static void main(String[] args) {
         boolean headless = false;
         boolean rlMode   = false;
         int rlPort       = 5555;
+        boolean archerMode = false;
 
         for (String arg : args) {
             if (arg.equals("--headless")) headless = true;
             if (arg.equals("--rl"))       rlMode = true;
+            if (arg.equals("--archer"))   archerMode = true;
             if (arg.startsWith("--port=")) rlPort = Integer.parseInt(arg.substring(7));
         }
 
-        Main app = new Main(headless, rlMode, rlPort);
+        Main app = new Main(headless, rlMode, rlPort, archerMode);
 
         if (headless) {
             AppSettings settings = new AppSettings(true);
@@ -130,6 +134,9 @@ public class Main extends SimpleApplication {
         eventBus.subscribe(knightBar);
 
         waveManager = new WaveManager(enemyFactory, knight, config, 1);
+        if (archerMode) {
+            waveManager.setSpawnOverride(0, 1);
+        }
         waveManager.startWave(1);
 
         // Non-RL mode: swap each Brute's default FSM brain for the trained
@@ -138,7 +145,9 @@ public class Main extends SimpleApplication {
             swapBrutesToOnnx();
         }
 
-        rewardFn = new BruteRewardFunction();
+        rewardFn = archerMode
+                ? new ArcherRewardFunction(config, enemyFactory.getProjectilePool())
+                : new BruteRewardFunction();
 
         DirectionalLight sun = new DirectionalLight();
         sun.setDirection(new Vector3f(-1, -2, -3).normalizeLocal());
@@ -159,9 +168,9 @@ public class Main extends SimpleApplication {
         if (rlMode) {
             bruteBrain = new RemoteTrainingBrain();
 
-            Brute firstBrute = waveManager.getFirstLivingBrute();
-            if (firstBrute != null) {
-                firstBrute.setBrain(bruteBrain);
+            Character agent = firstAgent();
+            if (agent != null) {
+                agent.setBrain(bruteBrain);
             }
 
             bridge = new RLBridge();
@@ -221,7 +230,7 @@ public class Main extends SimpleApplication {
                 episodeStep = 0;
                 waveManager.startWave(1);
 
-                Brute fresh = waveManager.getFirstLivingBrute();
+                Character fresh = firstAgent();
                 if (fresh != null && bruteBrain != null) {
                     fresh.setBrain(bruteBrain);
                     bruteBrain.setAction(Action.idle());
@@ -241,8 +250,13 @@ public class Main extends SimpleApplication {
         }
     }
 
+    // The enemy the RL policy is controlling: the Archer in --archer mode, else the first Brute
+    private Character firstAgent() {
+        return archerMode ? waveManager.getFirstLivingArcher() : waveManager.getFirstLivingBrute();
+    }
+
     private void sendObservation() {
-        Brute brute = waveManager.getFirstLivingBrute();
+        Character brute = firstAgent();
         if (brute == null) {
             StringBuilder sb = new StringBuilder("OBS");
             for (int i = 0; i < Observation.LENGTH; i++) sb.append(" 0");
