@@ -78,6 +78,7 @@ public class EnemyFactory {
 
         Archer archer = new Archer("Archer", speed, archerHealth, config, projectilePool);
         archer.addTarget(target);
+        archer.setBrain(new ArcherInputBrain(target, config));
         archer.setEventBus(eventBus);
 
         float barY = screenHeight - 60 - bruteBarSlot * 25;
