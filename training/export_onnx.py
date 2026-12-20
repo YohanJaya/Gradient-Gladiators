@@ -6,14 +6,14 @@ etc.) that Java cannot read. We strip it down to just the policy network
 wrapped as a plain nn.Module and export that.
 """
 
+import argparse
+
 import torch
 import torch.nn as nn
 from stable_baselines3 import PPO
 
 
 OBS_LEN = 14
-MODEL_IN = "../models/fight_brute.zip"
-MODEL_OUT = "../models/fight_brute.onnx"
 
 
 class PolicyWrapper(nn.Module):
@@ -40,6 +40,12 @@ class PolicyWrapper(nn.Module):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--name", default="fight_brute", help="model name in ../models, without extension")
+    name = parser.parse_args().name
+    MODEL_IN = f"../models/{name}.zip"
+    MODEL_OUT = f"../models/{name}.onnx"
+
     model = PPO.load(MODEL_IN, device="cpu")
     wrapper = PolicyWrapper(model.policy).eval()
 

@@ -180,6 +180,10 @@ public class WaveManager {
         return aliveArchers.isEmpty() ? null : aliveArchers.get(0);
     }
 
+    public List<Archer> getAliveArchers() {
+        return aliveArchers;
+    }
+
     public List<Brute> getAliveBrutes() {
         return aliveBrutes;
     }

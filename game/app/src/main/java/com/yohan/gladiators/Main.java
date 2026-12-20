@@ -199,6 +199,11 @@ public class Main extends SimpleApplication {
             brute.setBrain(new OnnxBrain(
                     "../../models/fight_brute.onnx", knight, raySensor, observation, arena));
         }
+        for (Archer archer : waveManager.getAliveArchers()) {
+            if (archer.getBrain() instanceof OnnxBrain) continue;
+            archer.setBrain(new OnnxBrain(
+                    "../../models/fight_archer.onnx", knight, raySensor, observation, arena));
+        }
     }
 
     private void rlLoopOnce() {

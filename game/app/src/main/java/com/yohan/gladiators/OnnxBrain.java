@@ -23,6 +23,9 @@ public class OnnxBrain implements Brain {
     private static final String INPUT_NAME  = "input";
     private static final String OUTPUT_NAME = "output";
 
+    // Training stepped the game at 30 Hz, so the policy is only asked 30 times a second
+    private static final float DECISION_INTERVAL = 1f / 30f;
+
     private final OrtEnvironment env;
     private final OrtSession session;
 
@@ -30,6 +33,9 @@ public class OnnxBrain implements Brain {
     private final RaySensor raySensor;
     private final Observation observation;
     private final Arena arena;
+
+    private float sinceDecision = DECISION_INTERVAL;   // first call decides immediately
+    private Action held = Action.idle();
 
     public OnnxBrain(String modelPath, Player knight, RaySensor raySensor,
                      Observation observation, Arena arena) {
@@ -51,16 +57,26 @@ public class OnnxBrain implements Brain {
 
     @Override
     public Action decide(Character self, float tpf) {
-        if (!(self instanceof Brute brute)) {
-            return Action.idle();
-        }
 
+        sinceDecision += tpf;
+        if (sinceDecision < DECISION_INTERVAL) {
+            // Between decisions keep moving/attacking but don't re-apply the turn,
+            // which is a per-step angle rather than a rate
+            return new Action(held.getMoveDirection(), 0f, held.wantsAttack(), false, false);
+        }
+        sinceDecision = Math.min(sinceDecision - DECISION_INTERVAL, DECISION_INTERVAL);
+
+        held = infer(self);
+        return held;
+    }
+
+    private Action infer(Character self) {
         float[] rays = raySensor.scan(
-                brute.getNode().getWorldTranslation(),
-                brute.getNode().getLocalRotation(),
+                self.getNode().getWorldTranslation(),
+                self.getNode().getLocalRotation(),
                 arena.getObstacles()
         );
-        float[] obs = observation.toArray(brute, knight, rays);
+        float[] obs = observation.toArray(self, knight, rays);
 
         OnnxTensor input = null;
         Result output = null;
