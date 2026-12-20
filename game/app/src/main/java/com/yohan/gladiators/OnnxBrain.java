@@ -33,12 +33,14 @@ public class OnnxBrain implements Brain {
     private final RaySensor raySensor;
     private final Observation observation;
     private final Arena arena;
+    private final float minApproachDistance;   // won't walk closer to the Knight than this (0 = no limit)
 
     private float sinceDecision = DECISION_INTERVAL;   // first call decides immediately
     private Action held = Action.idle();
 
     public OnnxBrain(String modelPath, Player knight, RaySensor raySensor,
-                     Observation observation, Arena arena) {
+                     Observation observation, Arena arena, float minApproachDistance) {
+        this.minApproachDistance = minApproachDistance;
         this.knight = knight;
         this.raySensor = raySensor;
         this.observation = observation;
@@ -62,12 +64,33 @@ public class OnnxBrain implements Brain {
         if (sinceDecision < DECISION_INTERVAL) {
             // Between decisions keep moving/attacking but don't re-apply the turn,
             // which is a per-step angle rather than a rate
-            return new Action(held.getMoveDirection(), 0f, held.wantsAttack(), false, false);
+            return limitApproach(self, new Action(held.getMoveDirection(), 0f, held.wantsAttack(), false, false));
         }
         sinceDecision = Math.min(sinceDecision - DECISION_INTERVAL, DECISION_INTERVAL);
 
         held = infer(self);
-        return held;
+        return limitApproach(self, held);
+    }
+
+    // Inside the stop distance, drop the part of the movement that heads toward the Knight
+    private Action limitApproach(Character self, Action action) {
+        if (minApproachDistance <= 0f) return action;
+
+        Vector3f toKnight = knight.getNode().getWorldTranslation().subtract(self.getNode().getWorldTranslation());
+        toKnight.y = 0;
+        float distance = toKnight.length();
+        if (distance <= 0f || distance > minApproachDistance) return action;
+
+        // Same local frame the Action's move direction uses
+        Vector3f toward = self.getNode().getLocalRotation().inverse().mult(toKnight.divide(distance));
+        toward.y = 0;
+
+        Vector3f move = action.getMoveDirection();
+        float closing = move.dot(toward);
+        if (closing <= 0f) return action;
+
+        Vector3f limited = move.subtract(toward.mult(closing));
+        return new Action(limited, action.getTurn(), action.wantsAttack(), action.wantsDash(), action.wantBlock());
     }
 
     private Action infer(Character self) {

@@ -25,6 +25,7 @@ public class Main extends SimpleApplication {
     private EnemyFactory enemyFactory;
     private EventBus eventBus = new EventBus();
     private Arena arena;
+    private GameConfig config;
 
     private RaySensor raySensor;
     private Observation observation;
@@ -94,7 +95,7 @@ public class Main extends SimpleApplication {
     public void simpleInitApp() {
         float floorHeight = 0.1f;
 
-        GameConfig config = new GameConfig("game.properties");
+        config = new GameConfig("game.properties");
         enemyFactory = new EnemyFactory(config, eventBus, assetManager, guiNode, rootNode,
                 headless ? 600 : settings.getHeight());
 
@@ -197,12 +198,13 @@ public class Main extends SimpleApplication {
         for (Brute brute : waveManager.getAliveBrutes()) {
             if (brute.getBrain() instanceof OnnxBrain) continue;
             brute.setBrain(new OnnxBrain(
-                    "../../models/fight_brute.onnx", knight, raySensor, observation, arena));
+                    "../../models/fight_brute.onnx", knight, raySensor, observation, arena,
+                    config.getFloat("brute.attackStartRange")));
         }
         for (Archer archer : waveManager.getAliveArchers()) {
             if (archer.getBrain() instanceof OnnxBrain) continue;
             archer.setBrain(new OnnxBrain(
-                    "../../models/fight_archer.onnx", knight, raySensor, observation, arena));
+                    "../../models/fight_archer.onnx", knight, raySensor, observation, arena, 0f));
         }
     }
 
