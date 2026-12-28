@@ -144,8 +144,11 @@ public class CharacterVisual {
         } else if (speed <= MOVING_THRESHOLD) {
             play("Idle", true);
         } else if (Math.abs(sideSpeed) > Math.abs(forwardSpeed)
-                && composer.hasAnimClip(sideSpeed > 0 ? "StrafeRight" : "StrafeLeft")) {
-            play(sideSpeed > 0 ? "StrafeRight" : "StrafeLeft", true);
+                && composer.hasAnimClip(sideSpeed > 0 ? "StrafeLeft" : "StrafeRight")) {
+            // The visual pivot is rotated 180° about Y so the model faces the game's forward,
+            // which flips its sense of right and left — stepping right in the clip looks like
+            // stepping left in the game. We play the opposite clip to compensate.
+            play(sideSpeed > 0 ? "StrafeLeft" : "StrafeRight", true);
         } else if (forwardSpeed < -MOVING_THRESHOLD && composer.hasAnimClip("Walk")) {
             play("Walk", true);                                     // the walk clip was authored as a backward step
         } else if (speed > WALK_SPEED_LIMIT) {
