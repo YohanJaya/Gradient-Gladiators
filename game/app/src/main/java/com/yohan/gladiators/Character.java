@@ -15,6 +15,7 @@ public abstract class Character extends Entity {
     private float blockTimeLeft = 0f;   // seconds of blocking left (0 = not blocking)
 
     private EventBus eventBus;
+    private CharacterVisual visual;
 
     // Sets name and movement speed
     public Character(String name, float speed, Health health) {
@@ -67,6 +68,7 @@ public abstract class Character extends Entity {
         }
 
         health.damage(amount);
+        if (visual != null) visual.playImpact();
 
         if (eventBus != null) {
             eventBus.publish(new DamageEvent(this, amount, health.getCurrent(), health.getMax()));
@@ -94,12 +96,14 @@ public abstract class Character extends Entity {
     // ---- Abilities ----
 
     public void attack() {
+        boolean ready = isSwordReady() || isArrowReady();
         if (swordSwingAbility != null) {
             swordSwingAbility.use(this);
         }
         if (arrowShotAbility != null) {
             arrowShotAbility.use(this);
         }
+        if (ready && visual != null) visual.playAttack();
     }
 
     public void dash() {
@@ -142,6 +146,16 @@ public abstract class Character extends Entity {
                 dash();
             }
             
+        }
+
+        if (visual != null) visual.update(this, tpf);
+    }
+
+    /** Replaces the box body with an animated model; null keeps whatever is attached. */
+    public void setVisual(CharacterVisual visual) {
+        this.visual = visual;
+        if (visual != null) {
+            node.attachChild(visual.getNode());
         }
     }
 

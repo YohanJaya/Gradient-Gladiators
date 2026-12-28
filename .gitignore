@@ -48,3 +48,8 @@ build
 
 # Ignore Kotlin plugin data
 .kotlin
+
+# 3D models and animations (Mixamo FBX sources and merged GLBs) — keep the build scripts so anyone can regenerate them
+assets/source/*/animations/
+assets/source/*/*_Model.fbx
+assets/models/*.glb

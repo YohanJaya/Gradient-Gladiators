@@ -8,6 +8,7 @@ import com.jme3.input.controls.ActionListener;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
 import com.jme3.input.controls.MouseAxisTrigger;
+import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.Vector3f;
 
 public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
@@ -16,7 +17,12 @@ public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
     private boolean forward, backward, left, right;
 
     // One-time wishes: set when the key is pressed, cleared after decide() reads them
-    private boolean attackRequested, dashRequested,blockRequested;
+    private boolean dashRequested, blockRequested;
+
+    // A click made while the sword is still on cooldown is remembered for a moment, so quick
+    // double-clicks still become two swings (that is what makes the combo possible)
+    private static final float ATTACK_BUFFER = 0.6f;
+    private float attackBuffer = 0f;
 
     // Mouse/arrow turning collected since the last frame
     private float turnAmount; // Default implementation does nothing; subclasses can override
@@ -45,7 +51,7 @@ public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
                 new KeyTrigger(KeyInput.KEY_RSHIFT), new KeyTrigger(KeyInput.KEY_LSHIFT));
         inputManager.addListener(this, "Dash");
 
-        inputManager.addMapping("Attack", new KeyTrigger(KeyInput.KEY_M));
+        inputManager.addMapping("Attack", new MouseButtonTrigger(MouseInput.BUTTON_LEFT));
         inputManager.addListener(this, "Attack");
 
         inputManager.addMapping("Block", new KeyTrigger(KeyInput.KEY_SPACE));
@@ -67,7 +73,7 @@ public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
         } else if (name.equals("Dash") && isPressed) {
             dashRequested = true;
         } else if (name.equals("Attack") && isPressed) {
-            attackRequested = true;
+            attackBuffer = ATTACK_BUFFER;
         }else if(name.equals("Block") && isPressed){
             blockRequested = true;
         }
@@ -95,10 +101,20 @@ public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
 
         direction.normalizeLocal();
 
-        Action action = new Action(direction, turnAmount, attackRequested, dashRequested, blockRequested);
+        // Swing as soon as the sword is ready; give up on a click that waited too long
+        boolean attack = false;
+        if (attackBuffer > 0f) {
+            if (self.isSwordReady()) {
+                attack = true;
+                attackBuffer = 0f;
+            } else {
+                attackBuffer -= tpf;
+            }
+        }
+
+        Action action = new Action(direction, turnAmount, attack, dashRequested, blockRequested);
 
         // Clear the one-time wishes, so one key press causes only ONE attack or dash
-        attackRequested = false;
         dashRequested = false;
         blockRequested = false;
         turnAmount = 0f;

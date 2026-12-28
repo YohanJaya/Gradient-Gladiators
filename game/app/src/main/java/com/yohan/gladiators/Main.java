@@ -116,12 +116,20 @@ public class Main extends SimpleApplication {
             knight.setBrain(new PlayerInputBrain(inputManager));
         }
 
-        knight.getNode().attachChild(knightGeo);
         knight.getNode().setLocalTranslation(0, floorHeight + knightHeight, 0);
 
+        CharacterVisual knightVisual = headless ? null
+                : CharacterVisual.create(assetManager, "models/knight.glb", knightHeight * 2f, null);
         Geometry nose = createBox("Nose", 0.15f, 0.15f, 0.15f, LIGHTING, ColorRGBA.Red);
         nose.setLocalTranslation(0, 0.5f, -0.6f);
-        knight.getNode().attachChild(nose);
+        if (knightVisual != null) {
+            knight.setVisual(knightVisual);
+            knightGeo.removeFromParent();
+            nose.removeFromParent();
+        } else {
+            knight.getNode().attachChild(knightGeo);
+            knight.getNode().attachChild(nose);
+        }
 
         rootNode.attachChild(knight.getNode());
 

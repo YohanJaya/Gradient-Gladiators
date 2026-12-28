@@ -65,9 +65,16 @@ public class EnemyFactory {
         brute.setHealthBar(bruteBar);
         eventBus.subscribe(bruteBar);
 
-        Geometry bruteGeo = createBox("Brute", 0.5f, config.getFloat("brute.height"), 0.5f, ColorRGBA.Red);
-        bruteGeo.setShadowMode(ShadowMode.Cast);
-        brute.getNode().attachChild(bruteGeo);
+        float bruteHeight = config.getFloat("brute.height");
+        CharacterVisual bruteVisual = CharacterVisual.create(assetManager, "models/brute.glb", bruteHeight * 2f, null);
+        if (bruteVisual != null) {
+            brute.setVisual(bruteVisual);
+        } else {
+            // the model failed to load (for example in a headless run) — keep the red box so the brute is still visible
+            Geometry bruteGeo = createBox("Brute", 0.5f, bruteHeight, 0.5f, ColorRGBA.Red);
+            bruteGeo.setShadowMode(ShadowMode.Cast);
+            brute.getNode().attachChild(bruteGeo);
+        }
 
         brute.getNode().setLocalTranslation(position);
         rootNode.attachChild(brute.getNode());
