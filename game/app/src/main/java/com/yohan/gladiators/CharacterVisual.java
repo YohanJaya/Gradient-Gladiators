@@ -31,6 +31,7 @@ public class CharacterVisual {
     private static final String[][] COMBO_GROUPS = {
         {"Combo1", "Combo2", "Combo3"},
         {"Strike1", "Strike2"},
+        {"Shoot"},
     };
     private static final float COMBO_WINDOW = 1.4f;   // a swing within this many seconds of the last one continues the combo
     private static final float SWING_SECONDS = 0.8f;  // swing clips are sped up to take about this long
@@ -144,13 +145,12 @@ public class CharacterVisual {
         } else if (speed <= MOVING_THRESHOLD) {
             play("Idle", true);
         } else if (Math.abs(sideSpeed) > Math.abs(forwardSpeed)
-                && composer.hasAnimClip(sideSpeed > 0 ? "StrafeLeft" : "StrafeRight")) {
-            // The visual pivot is rotated 180° about Y so the model faces the game's forward,
-            // which flips its sense of right and left — stepping right in the clip looks like
-            // stepping left in the game. We play the opposite clip to compensate.
-            play(sideSpeed > 0 ? "StrafeLeft" : "StrafeRight", true);
-        } else if (forwardSpeed < -MOVING_THRESHOLD && composer.hasAnimClip("Walk")) {
-            play("Walk", true);                                     // the walk clip was authored as a backward step
+                && composer.hasAnimClip(sideSpeed > 0 ? "StrafeRight" : "StrafeLeft")) {
+            play(sideSpeed > 0 ? "StrafeRight" : "StrafeLeft", true);
+        } else if (forwardSpeed < -MOVING_THRESHOLD && composer.hasAnimClip("RunBack")) {
+            play("RunBack", true);
+        } else if (forwardSpeed < -MOVING_THRESHOLD && !composer.hasAnimClip("RunBack") && composer.hasAnimClip("Walk")) {
+            play("Walk", true);                                     // the Knight's walk clip is a backward step
         } else if (speed > WALK_SPEED_LIMIT) {
             play("Run", true);
         } else if (speed > MOVING_THRESHOLD) {

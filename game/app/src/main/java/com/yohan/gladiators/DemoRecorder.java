@@ -107,8 +107,8 @@ public class DemoRecorder extends SimpleApplication {
         sinceStart = 0;
 
         addBody(duel.knight, "models/knight.glb", new ColorRGBA(0.25f, 0.45f, 0.95f, 1f));
-        addBody(duel.enemy, kind == Duel.Enemy.BRUTE ? "models/brute.glb" : null,
-                kind == Duel.Enemy.BRUTE ? new ColorRGBA(0.85f, 0.25f, 0.2f, 1f) : ColorRGBA.Orange);
+        addBody(duel.enemy, kind == Duel.Enemy.BRUTE ? "models/brute.glb" : "models/archer.glb",
+                kind == Duel.Enemy.BRUTE ? new ColorRGBA(0.85f, 0.25f, 0.2f, 1f) : new ColorRGBA(0.2f, 0.75f, 0.3f, 1f));
 
         EventBus bus = new EventBus();
         int top = settings.getHeight();

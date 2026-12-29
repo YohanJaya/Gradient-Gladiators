@@ -98,10 +98,17 @@ public class EnemyFactory {
         archer.setHealthBar(archerBar);
         eventBus.subscribe(archerBar);
 
-        Geometry archerGeo = createBox("Archer", config.getFloat("archer.width"),
-                config.getFloat("archer.height"), config.getFloat("archer.depth"), ColorRGBA.Green);
-        archerGeo.setShadowMode(ShadowMode.Cast);
-        archer.getNode().attachChild(archerGeo);
+        float archerHeight = config.getFloat("archer.height");
+        CharacterVisual archerVisual = CharacterVisual.create(assetManager, "models/archer.glb", archerHeight * 2f, null);
+        if (archerVisual != null) {
+            archer.setVisual(archerVisual);
+        } else {
+            // the model is not in the repository, so fall back to a box
+            Geometry archerGeo = createBox("Archer", config.getFloat("archer.width"),
+                    config.getFloat("archer.height"), config.getFloat("archer.depth"), ColorRGBA.Green);
+            archerGeo.setShadowMode(ShadowMode.Cast);
+            archer.getNode().attachChild(archerGeo);
+        }
 
         archer.getNode().setLocalTranslation(position);
         rootNode.attachChild(archer.getNode());
