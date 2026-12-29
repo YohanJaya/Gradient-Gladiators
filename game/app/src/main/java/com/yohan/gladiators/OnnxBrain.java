@@ -10,6 +10,8 @@ import com.jme3.math.Vector3f;
 
 import java.nio.FloatBuffer;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Brain that runs a PPO policy exported to ONNX directly in Java.
@@ -25,6 +27,8 @@ public class OnnxBrain implements Brain {
 
     // Training stepped the game at 30 Hz, so the policy is only asked 30 times a second
     private static final float DECISION_INTERVAL = 1f / 30f;
+
+    private static final Map<String, OrtSession> SESSIONS = new HashMap<>();
 
     private final OrtEnvironment env;
     private final OrtSession session;
@@ -46,12 +50,16 @@ public class OnnxBrain implements Brain {
         this.observation = observation;
         this.arena = arena;
 
+        this.env = OrtEnvironment.getEnvironment();
+        this.session = SESSIONS.computeIfAbsent(modelPath, this::load);
+    }
+
+    // One session per model file, shared by every enemy that uses it
+    private OrtSession load(String modelPath) {
         try {
-            this.env = OrtEnvironment.getEnvironment();
-            this.session = env.createSession(modelPath, new OrtSession.SessionOptions());
+            OrtSession loaded = env.createSession(modelPath, new OrtSession.SessionOptions());
             System.out.println("[OnnxBrain] loaded " + modelPath);
-            System.out.println("[OnnxBrain] input names : " + session.getInputNames());
-            System.out.println("[OnnxBrain] output names: " + session.getOutputNames());
+            return loaded;
         } catch (OrtException e) {
             throw new RuntimeException("Failed to load ONNX model: " + modelPath, e);
         }

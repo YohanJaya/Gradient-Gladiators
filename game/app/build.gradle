@@ -54,3 +54,15 @@ tasks.named('test') {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
 }
+
+// Rule-based vs RL win rates over many headless duels -> docs/experiment/results.csv
+tasks.register('experiment', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.yohan.gladiators.Experiment'
+}
+
+// Records duels as PNG frames; used by analytics/record_media.sh
+tasks.register('record', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.yohan.gladiators.DemoRecorder'
+}

@@ -55,3 +55,6 @@ torch
 onnx
 onnxruntime
 onnxscript
+matplotlib
+tensorboard
+stable-baselines3==2.9.2
