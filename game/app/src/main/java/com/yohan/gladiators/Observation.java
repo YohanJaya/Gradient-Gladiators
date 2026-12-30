@@ -7,7 +7,7 @@ import com.jme3.math.Vector3f;
  * Packages everything the AI needs to see about the world into a fixed-size
  * float array.  The order and size never change so Python can rely on them.
  *
- * Layout (LENGTH = 14):
+ * Layout (LENGTH = 15):
  *   [0]      distance to Knight, normalised 0..1
  *   [1]      sin of angle to Knight relative to brute facing  (-1..1)
  *   [2]      cos of angle to Knight relative to brute facing  (-1..1)
@@ -15,16 +15,21 @@ import com.jme3.math.Vector3f;
  *   [4]      knight health fraction (0..1)
  *   [5]      attack ready: 1 if the sword or bow is off cooldown, else 0
  *   [6..13]  8 ray values from RaySensor (0..1 each)
+ *   [14]     line of sight: 1 if no pillar is between this character and the Knight, else 0
+ *
+ * New values go at the END, so that models trained on fewer values can still be run.
  */
 public class Observation {
 
     /** Number of values in toArray(). Python reads this constant to size its arrays. */
-    public static final int LENGTH = 6 + RaySensor.RAY_COUNT;  // 14
+    public static final int LENGTH = 6 + RaySensor.RAY_COUNT + 1;  // 15
 
     private final float maxRange;
+    private final ArenaCollision collision;
 
     public Observation(GameConfig config) {
         this.maxRange = config.getFloat("sensor.rayRange");
+        this.collision = new ArenaCollision(config);
     }
 
     /**
@@ -66,6 +71,9 @@ public class Observation {
         for (int i = 0; i < RaySensor.RAY_COUNT; i++) {
             obs[6 + i] = rayHits[i];
         }
+
+        // --- can a shot reach the Knight? ---
+        obs[6 + RaySensor.RAY_COUNT] = collision.clearLine(brutePos, knightPos) ? 1f : 0f;
 
         return obs;
     }

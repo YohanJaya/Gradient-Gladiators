@@ -15,6 +15,7 @@ import com.jme3.system.AppSettings;
 import com.jme3.system.JmeContext;
 
 import java.io.IOException;
+import java.util.Random;
 
 public class Main extends SimpleApplication {
 
@@ -48,6 +49,7 @@ public class Main extends SimpleApplication {
 
     private RewardFunction rewardFn;
 
+    private final Random random = new Random();
     private int episodeStep = 0;
     private static final int MAX_EPISODE_STEPS = 500;
 
@@ -164,8 +166,10 @@ public class Main extends SimpleApplication {
 
         waveManager = new WaveManager(enemyFactory, knight, config, 1);
         // WAVES: training and --archer use one fixed enemy; the normal game plays every wave
-        if (rlMode || archerMode) {
-            waveManager.setSpawnOverride(archerMode ? 0 : 1, archerMode ? 1 : 0);
+        if (rlMode) {
+            waveManager.setTraining(archerMode ? 0 : 1, archerMode ? 1 : 0);
+        } else if (archerMode) {
+            waveManager.setSpawnOverride(0, 1);
         }
         waveManager.startWave(1);
 
@@ -201,6 +205,7 @@ public class Main extends SimpleApplication {
             Character agent = firstAgent();
             if (agent != null) {
                 agent.setBrain(bruteBrain);
+                setTrainingKnight(agent);
             }
 
             bridge = new RLBridge();
@@ -291,6 +296,7 @@ public class Main extends SimpleApplication {
                 if (fresh != null && bruteBrain != null) {
                     fresh.setBrain(bruteBrain);
                     bruteBrain.setAction(Action.idle());
+                    setTrainingKnight(fresh);
                 }
 
                 rewardFn.reset();
@@ -305,6 +311,12 @@ public class Main extends SimpleApplication {
             System.out.println("[RLBridge] connection error: " + e.getMessage());
             stop();
         }
+    }
+
+    // TRAINING: a scripted Knight that fights back, with a new style and reaction time each episode
+    private void setTrainingKnight(Character enemy) {
+        KnightBot.Style[] styles = KnightBot.Style.values();
+        knight.setBrain(new KnightBot(styles[random.nextInt(styles.length)], enemy, 3 + random.nextInt(7)));
     }
 
     // The enemy the RL policy is controlling: the Archer in --archer mode, else the first Brute

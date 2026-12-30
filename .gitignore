@@ -53,3 +53,6 @@ build
 assets/source/*/animations/
 assets/source/*/*_Model.fbx
 assets/models/*.glb
+
+# Copy of the models from before the retrain
+models/backup_before_retrain/

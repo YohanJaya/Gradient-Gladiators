@@ -13,11 +13,9 @@ import torch.nn as nn
 from stable_baselines3 import PPO
 
 
-OBS_LEN = 14
-
 
 class PolicyWrapper(nn.Module):
-    """Takes a (batch, 14) obs tensor, returns a (batch, 4) action tensor.
+    """Takes a (batch, observations) tensor, returns a (batch, 4) action tensor.
 
     Output layout: [move_x, move_z, turn, attack_logit]. Java treats
     attack_logit > 0.5 as "attack".
@@ -48,8 +46,9 @@ def main():
 
     model = PPO.load(MODEL_IN, device="cpu")
     wrapper = PolicyWrapper(model.policy).eval()
+    obs_len = model.observation_space.shape[0]   # whatever this model was trained with
 
-    dummy = torch.zeros(1, OBS_LEN, dtype=torch.float32)
+    dummy = torch.zeros(1, obs_len, dtype=torch.float32)
 
     torch.onnx.export(
         wrapper,
@@ -67,7 +66,7 @@ def main():
     import numpy as np
 
     sess = ort.InferenceSession(MODEL_OUT, providers=["CPUExecutionProvider"])
-    out = sess.run(None, {"input": np.zeros((1, OBS_LEN), dtype=np.float32)})
+    out = sess.run(None, {"input": np.zeros((1, obs_len), dtype=np.float32)})
     print(f"Input names : {[i.name for i in sess.get_inputs()]}")
     print(f"Output names: {[o.name for o in sess.get_outputs()]}")
     print(f"Output shape: {out[0].shape}  (expected (1, 4))")

@@ -5,10 +5,12 @@ import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
 import ai.onnxruntime.OrtSession.Result;
+import ai.onnxruntime.TensorInfo;
 
 import com.jme3.math.Vector3f;
 
 import java.nio.FloatBuffer;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,8 +18,8 @@ import java.util.Map;
 /**
  * Brain that runs a PPO policy exported to ONNX directly in Java.
  *
- * Input : 14-float observation built by {@link Observation} — same order and
- *         meaning as training.
+ * Input : the observation built by {@link Observation} — same order and
+ *         meaning as training. A model trained on fewer values gets only the first ones.
  * Output: 4 floats [mx, mz, turn, attackLogit]. attack fires if logit > 0.5.
  */
 public class OnnxBrain implements Brain {
@@ -32,6 +34,7 @@ public class OnnxBrain implements Brain {
 
     private final OrtEnvironment env;
     private final OrtSession session;
+    private final int inputSize;               // how many observation values this model expects
 
     private final Player knight;
     private final RaySensor raySensor;
@@ -52,6 +55,7 @@ public class OnnxBrain implements Brain {
 
         this.env = OrtEnvironment.getEnvironment();
         this.session = SESSIONS.computeIfAbsent(modelPath, this::load);
+        this.inputSize = readInputSize();
     }
 
     // One session per model file, shared by every enemy that uses it
@@ -62,6 +66,15 @@ public class OnnxBrain implements Brain {
             return loaded;
         } catch (OrtException e) {
             throw new RuntimeException("Failed to load ONNX model: " + modelPath, e);
+        }
+    }
+
+    private int readInputSize() {
+        try {
+            TensorInfo info = (TensorInfo) session.getInputInfo().get(INPUT_NAME).getInfo();
+            return (int) info.getShape()[1];
+        } catch (OrtException e) {
+            throw new RuntimeException("Could not read the model's input size", e);
         }
     }
 
@@ -107,7 +120,7 @@ public class OnnxBrain implements Brain {
                 self.getNode().getLocalRotation(),
                 arena.getObstacles()
         );
-        float[] obs = observation.toArray(self, knight, rays);
+        float[] obs = Arrays.copyOf(observation.toArray(self, knight, rays), inputSize);
 
         OnnxTensor input = null;
         Result output = null;

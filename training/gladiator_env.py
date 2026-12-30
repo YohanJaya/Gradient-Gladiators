@@ -6,7 +6,7 @@ Flow:
   ------                       ---------------
   env = GladiatorEnv()  --->   waits on port 5555, accepts connection
   env.step(action)      --->   "STEP mx mz turn attack"
-                        <---   "OBS v0..v13 reward done"
+                        <---   "OBS v0..v14 reward done"
 
 Note: on Day 3 the bridge does NOT yet implement RESET, so env.reset() just
 returns the first observation received. Reward is always 0 and done is False
@@ -18,7 +18,7 @@ import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
 
-OBS_LENGTH = 14   # must match Observation.LENGTH in Java
+OBS_LENGTH = 15   # must match Observation.LENGTH in Java
 
 
 class GladiatorEnv(gym.Env):
@@ -36,7 +36,7 @@ class GladiatorEnv(gym.Env):
             high=np.array([ 1,  1,  1, 1], dtype=np.float32),
         )
 
-        # Observation: 14 floats, roughly in [-1, 1]
+        # Observation: 15 floats, roughly in [-1, 1]
         self.observation_space = spaces.Box(
             low=-1.0, high=1.0, shape=(OBS_LENGTH,), dtype=np.float32,
         )
@@ -96,7 +96,7 @@ class GladiatorEnv(gym.Env):
             raise ConnectionError("Java bridge closed the connection")
 
         tok = reply.strip().split()
-        # Expect: "OBS" + 14 obs + reward + done
+        # Expect: "OBS" + 15 obs + reward + done
         if tok[0] != "OBS" or len(tok) != 1 + OBS_LENGTH + 2:
             raise ValueError(f"Bad reply from Java: {reply!r}")
 

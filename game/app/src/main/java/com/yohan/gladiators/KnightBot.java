@@ -7,13 +7,14 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Scripted stand-in for the human player, so matches can be repeated thousands of times.
+ * Scripted stand-in for the human player: the opponent during training, and in experiments.
+ * It throws knives too, if it has been given some.
  * It sees the enemy a few steps late (reaction time) and can only turn so fast.
  */
 public class KnightBot implements Brain {
 
     public enum Style {
-        STATIONARY,   // turns and swings, never walks (what the RL policies trained against)
+        STATIONARY,   // turns and swings, never walks
         CHARGER,      // walks straight in and keeps swinging
         HIT_AND_RUN   // steps in to swing, backs off while the sword recharges
     }
@@ -54,6 +55,9 @@ public class KnightBot implements Brain {
         }
 
         boolean attack = self.isSwordReady() && distance <= 2.4f && FastMath.abs(angle) < 0.5f;
-        return new Action(move, turn, attack, false, false);
+        // Knives: only when aimed well and out of sword reach (Player ignores it without an Archer)
+        boolean throwKnife = distance > 3f && FastMath.abs(angle) < 0.1f;
+
+        return new Action(move, turn, attack, false, false, throwKnife);
     }
 }

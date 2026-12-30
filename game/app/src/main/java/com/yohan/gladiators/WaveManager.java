@@ -38,6 +38,7 @@ public class WaveManager {
     private boolean overrideCounts;
     private int overrideBrutes;
     private int overrideArchers;
+    private boolean training;    // TRAINING: spread fighters over the whole arena
 
     public WaveManager(EnemyFactory enemyFactory, Player knight, GameConfig config, int gameLevel) {
         this.enemyFactory = enemyFactory;
@@ -72,7 +73,34 @@ public class WaveManager {
         this.overrideArchers = archers;
     }
 
-    // Training spawns: a small square in the middle, as the models were trained
+    /** TRAINING: like the override, but with the Knight and enemies anywhere, so pillars get in the way. */
+    public void setTraining(int brutes, int archers) {
+        setSpawnOverride(brutes, archers);
+        this.training = true;
+    }
+
+    // TRAINING: the Knight starts somewhere new, each enemy some distance from it, facing anywhere
+    private void startTrainingEpisode() {
+        float height = knight.getNode().getLocalTranslation().y;
+        float x, z;
+        do {
+            x = random.nextFloat() * 28 - 14;
+            z = random.nextFloat() * 28 - 14;
+        } while (!isFree(x, z));
+        knight.getNode().setLocalTranslation(x, height, z);
+        knight.turn(random.nextFloat() * FastMath.TWO_PI);
+
+        for (int i = 0; i < overrideBrutes; i++) {
+            spawnBrute(spawnAround(4f + random.nextFloat() * 6f, config.getFloat("brute.height")))
+                    .turn(random.nextFloat() * FastMath.TWO_PI);
+        }
+        for (int i = 0; i < overrideArchers; i++) {
+            spawnArcher(spawnAround(4f + random.nextFloat() * 10f, config.getFloat("archer.height")))
+                    .turn(random.nextFloat() * FastMath.TWO_PI);
+        }
+    }
+
+    // --archer mode spawns: a small square in the middle
     private Vector3f randomSpawnPosition(float height) {
         float x, z;
         do {
@@ -123,7 +151,9 @@ public class WaveManager {
         breakLeft = 0f;
         enemyFactory.resetBarSlot();
 
-        if (overrideCounts) {
+        if (training) {
+            startTrainingEpisode();
+        } else if (overrideCounts) {
             for (int i = 0; i < overrideBrutes; i++) {
                 spawnBrute(randomSpawnPosition(config.getFloat("brute.height")));
             }

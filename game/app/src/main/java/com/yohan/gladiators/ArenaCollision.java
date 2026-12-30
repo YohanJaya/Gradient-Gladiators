@@ -29,6 +29,16 @@ public class ArenaCollision {
         return dx <= pillarHalf && dz <= pillarHalf;
     }
 
+    /** True if no pillar stands on the straight floor line between the two spots. */
+    public boolean clearLine(Vector3f from, Vector3f to) {
+        Vector3f path = to.subtract(from);
+        int samples = (int) (path.length() / 0.2f) + 1;
+        for (int i = 0; i <= samples; i++) {
+            if (insidePillar(from.add(path.mult((float) i / samples)))) return false;
+        }
+        return true;
+    }
+
     /** Pushes living characters apart so no two bodies overlap. Each of a pair moves half the way. */
     public void separate(List<? extends Character> characters) {
         for (int i = 0; i < characters.size(); i++) {

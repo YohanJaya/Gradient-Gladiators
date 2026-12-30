@@ -5,11 +5,14 @@ import com.jme3.math.Vector3f;
 /**
  * Rewards the Archer for holding its comfort zone and landing arrows,
  * not for closing in on the Knight (that would teach it to act like a Brute).
+ * Standing behind a pillar earns nothing, and getting hurt costs points.
  */
 public class ArcherRewardFunction implements RewardFunction {
 
     private static final float IN_BAND_BONUS    = 0.01f;
     private static final float OUT_OF_BAND_RATE = 0.01f;
+    private static final float BLOCKED_PENALTY  = 0.01f;   // per step with a pillar in the way
+    private static final float HURT_PENALTY     = 0.1f;    // per health point lost
 
     private final float preferredMin;
     private final float preferredMax;
@@ -17,6 +20,8 @@ public class ArcherRewardFunction implements RewardFunction {
     private final float arrowHitReward;
     private final float arrowMissPenalty;
     private final ProjectilePool arrows;
+    private final ArenaCollision collision;
+    private float lastHealth = -1f;
 
     public ArcherRewardFunction(GameConfig config, ProjectilePool arrows) {
         this.preferredMin = config.getFloat("archer.preferredMin");
@@ -25,6 +30,7 @@ public class ArcherRewardFunction implements RewardFunction {
         this.arrowHitReward = config.getFloat("archer.arrowHitReward");
         this.arrowMissPenalty = config.getFloat("archer.arrowMissPenalty");
         this.arrows = arrows;
+        this.collision = new ArenaCollision(config);
     }
 
     @Override
@@ -35,14 +41,22 @@ public class ArcherRewardFunction implements RewardFunction {
 
         float reward = 0f;
 
+        boolean clear = collision.clearLine(archer.getNode().getWorldTranslation(),
+                knight.getNode().getWorldTranslation());
+        if (!clear) reward -= BLOCKED_PENALTY;
+
         if (distance >= preferredMin && distance <= preferredMax) {
-            reward += IN_BAND_BONUS;
+            if (clear) reward += IN_BAND_BONUS;
         } else {
             reward -= OUT_OF_BAND_RATE * Math.abs(distance - sweetSpot);
         }
 
         reward += arrowHitReward * arrows.consumeHits();
         reward -= arrowMissPenalty * arrows.consumeMisses();
+
+        float health = archer.getHealth().getCurrent();
+        if (lastHealth >= 0 && health < lastHealth) reward -= HURT_PENALTY * (lastHealth - health);
+        lastHealth = health;
 
         if (knight.getHealth().getCurrent() <= 0) reward += 10f;
         if (archer.getHealth().getCurrent() <= 0) reward -= 10f;
@@ -60,5 +74,6 @@ public class ArcherRewardFunction implements RewardFunction {
     public void reset() {
         arrows.consumeHits();
         arrows.consumeMisses();
+        lastHealth = -1f;
     }
 }
