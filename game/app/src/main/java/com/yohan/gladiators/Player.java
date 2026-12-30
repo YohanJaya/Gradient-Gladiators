@@ -16,6 +16,7 @@ public class Player extends Character {
 
     public Player(String name, float speed, Health health, GameConfig config) {
         super(name, speed, health);
+        setCollision(new ArenaCollision(config));   // COLLISION
         float swordCooldown = config.getFloat("knight.swordCooldown");
         float swordRange    = config.getFloat("knight.swordRange");
         float swordDamage   = config.getFloat("knight.swordDamage");

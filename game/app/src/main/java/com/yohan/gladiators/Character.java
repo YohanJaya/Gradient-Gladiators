@@ -14,6 +14,10 @@ public abstract class Character extends Entity {
 
     private float blockTimeLeft = 0f;   // seconds of blocking left (0 = not blocking)
 
+    // COLLISION: walls and pillars (null = none, as in simple tests) and how wide the body is
+    private ArenaCollision collision;
+    private float radius = 0.5f;
+
     private EventBus eventBus;
     private CharacterVisual visual;
 
@@ -45,6 +49,21 @@ public abstract class Character extends Entity {
         }
 
         node.move(movement);
+
+        // COLLISION: push back out of anything solid
+        if (collision != null) {
+            Vector3f position = node.getLocalTranslation().clone();
+            collision.resolve(position, radius);
+            node.setLocalTranslation(position);
+        }
+    }
+
+    public void setCollision(ArenaCollision collision) {
+        this.collision = collision;
+    }
+
+    public void setRadius(float radius) {
+        this.radius = radius;
     }
 
     // Rotates the node around the Y-axis by the given angle (radians)

@@ -12,6 +12,7 @@ public class Brute extends Character {
                 config.getFloat("brute.swordCooldown"),
                 config.getFloat("brute.attackStartRange"),
                 config.getFloat("brute.swordDamage"));
+        setCollision(new ArenaCollision(config));   // COLLISION
     }
 
     protected Brute(String name, float speed, Health health, float cooldown, float range, float damage) {

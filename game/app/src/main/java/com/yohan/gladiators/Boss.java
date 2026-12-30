@@ -11,5 +11,7 @@ public class Boss extends Brute {
                 config.getFloat("boss.swordCooldown"),
                 config.getFloat("boss.swordRange"),
                 config.getFloat("boss.swordDamage"));
+        setCollision(new ArenaCollision(config));   // COLLISION
+        setRadius(0.8f);                            // the Boss is wider
     }
 }

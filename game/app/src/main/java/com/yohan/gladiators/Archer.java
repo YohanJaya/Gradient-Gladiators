@@ -11,6 +11,7 @@ public class Archer extends Character {
 
     public Archer(String name, float speed, Health health, GameConfig config, ProjectilePool pool) {
         super(name, speed, health);
+        setCollision(new ArenaCollision(config));   // COLLISION
         float cooldown = config.getFloat("archer.arrowCooldown");
         float range    = config.getFloat("archer.arrowRange");
         float damage   = config.getFloat("archer.arrowDamage");
