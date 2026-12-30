@@ -40,7 +40,9 @@ public class ProjectilePool implements Projectile.Listener {
             Geometry arrow = new Geometry("Projectile" + i, new Box(0.04f, 0.04f, halfLength));
             arrow.setMaterial(material);
             rootNode.attachChild(arrow);
-            projectiles.add(new Projectile(arrow, arenaHalfSize, this));
+            Projectile projectile = new Projectile(arrow, arenaHalfSize, this);
+            projectile.setCollision(new ArenaCollision(config));   // COLLISION
+            projectiles.add(projectile);
         }
     }
 

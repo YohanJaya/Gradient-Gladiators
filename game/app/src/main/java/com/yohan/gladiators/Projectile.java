@@ -26,12 +26,17 @@ public class Projectile {
     private List<Character> targets;
     private float distanceLeft;
     private boolean active;
+    private ArenaCollision collision;   // COLLISION: pillars stop the shot (null = none)
 
     public Projectile(Geometry geometry, float arenaHalfSize, Listener listener) {
         this.geometry = geometry;
         this.arenaHalfSize = arenaHalfSize;
         this.listener = listener;
         deactivate();
+    }
+
+    public void setCollision(ArenaCollision collision) {
+        this.collision = collision;
     }
 
     public boolean isActive() {
@@ -64,6 +69,13 @@ public class Projectile {
         if (!active) return;
 
         Vector3f step = velocity.mult(tpf);
+
+        // COLLISION: check along this frame's path, so a fast shot cannot skip over a pillar corner
+        if (collision != null && hitsPillar(step)) {
+            listener.onMiss(owner);
+            deactivate();
+            return;
+        }
         position.addLocal(step);
         distanceLeft -= step.length();
 
@@ -89,5 +101,13 @@ public class Projectile {
         }
 
         geometry.setLocalTranslation(position);
+    }
+
+    private boolean hitsPillar(Vector3f step) {
+        int samples = (int) (step.length() / 0.2f) + 1;
+        for (int i = 0; i <= samples; i++) {
+            if (collision.insidePillar(position.add(step.mult((float) i / samples)))) return true;
+        }
+        return false;
     }
 }

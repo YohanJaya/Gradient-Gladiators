@@ -1,7 +1,13 @@
 package com.yohan.gladiators;
 
 import com.jme3.math.Vector3f;
+import com.jme3.scene.Geometry;
+import com.jme3.scene.shape.Box;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static com.yohan.gladiators.Fighters.fighterAt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,5 +46,49 @@ class CollisionTest {
     @Test
     void leavesHeightAlone() {
         assertEquals(1.1f, walk(10, 5, new Vector3f(0, 0, 1), 3).y, 0.001f);
+    }
+
+    private static float gap(Character a, Character b) {
+        return a.getNode().getLocalTranslation().distance(b.getNode().getLocalTranslation());
+    }
+
+    @Test
+    void pushesOverlappingCharactersApart() {
+        Character a = fighterAt(0, 0);
+        Character b = fighterAt(0.4f, 0);
+        new ArenaCollision(config).separate(List.of(a, b));
+        assertEquals(1f, gap(a, b), 0.001f);
+    }
+
+    @Test
+    void alsoSeparatesCharactersOnTheSameSpot() {
+        Character a = fighterAt(0, 0);
+        Character b = fighterAt(0, 0);
+        new ArenaCollision(config).separate(List.of(a, b));
+        assertEquals(1f, gap(a, b), 0.001f);
+    }
+
+    /** Shoots along +x at z=10, straight through the pillar at (10, 10). */
+    private float healthOfTargetBehindAPillar(float frameTime) {
+        Projectile arrow = new Projectile(new Geometry("arrow", new Box(0.1f, 0.1f, 0.1f)), 20f,
+                new Projectile.Listener() {
+                    @Override public void onHit(Character owner, Character target) { }
+                    @Override public void onMiss(Character owner) { }
+                });
+        arrow.setCollision(new ArenaCollision(config));
+        Character target = fighterAt(13, 10);
+        arrow.launch(new Vector3f(5, 0, 10), new Vector3f(20, 0, 0), 10, fighterAt(4, 10), List.of(target), 15);
+        for (int i = 0; i < 40; i++) arrow.update(frameTime);
+        return target.getHealth().getCurrent();
+    }
+
+    @Test
+    void aPillarStopsAnArrow() {
+        assertEquals(100, healthOfTargetBehindAPillar(1f / 30f));
+    }
+
+    @Test
+    void aPillarStopsAnArrowEvenOnASlowFrame() {
+        assertEquals(100, healthOfTargetBehindAPillar(0.25f));
     }
 }

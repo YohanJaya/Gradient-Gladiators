@@ -3,6 +3,8 @@ package com.yohan.gladiators;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 
+import java.util.List;
+
 /**
  * COLLISION: keeps a character inside the walls and outside the four pillars.
  * A character counts as a circle on the floor. The shapes here match {@link Arena}.
@@ -18,6 +20,45 @@ public class ArenaCollision {
         this.wallLimit = size / 2f - config.getInt("arena.wallThickness") / 2f;
         this.pillarOffset = size / 4f;
         this.pillarHalf = config.getInt("arena.pillarSize") / 2f;
+    }
+
+    /** True if an arrow or knife at this spot is inside a pillar. */
+    public boolean insidePillar(Vector3f position) {
+        float dx = Math.abs(Math.abs(position.x) - pillarOffset);
+        float dz = Math.abs(Math.abs(position.z) - pillarOffset);
+        return dx <= pillarHalf && dz <= pillarHalf;
+    }
+
+    /** Pushes living characters apart so no two bodies overlap. Each of a pair moves half the way. */
+    public void separate(List<? extends Character> characters) {
+        for (int i = 0; i < characters.size(); i++) {
+            for (int j = i + 1; j < characters.size(); j++) {
+                Character first = characters.get(i);
+                Character second = characters.get(j);
+                if (first.isDead() || second.isDead()) continue;
+
+                Vector3f a = first.getNode().getLocalTranslation().clone();
+                Vector3f b = second.getNode().getLocalTranslation().clone();
+                float dx = b.x - a.x;
+                float dz = b.z - a.z;
+                float distance = FastMath.sqrt(dx * dx + dz * dz);
+                float needed = first.getRadius() + second.getRadius();
+                if (distance >= needed) continue;
+
+                // On exactly the same spot there is no "away", so pick the x axis
+                float awayX = distance > 0f ? dx / distance : 1f;
+                float awayZ = distance > 0f ? dz / distance : 0f;
+                float half = (needed - distance) / 2f;
+                a.addLocal(-awayX * half, 0, -awayZ * half);
+                b.addLocal(awayX * half, 0, awayZ * half);
+
+                // Being pushed must not put anyone into a wall or pillar
+                resolve(a, first.getRadius());
+                resolve(b, second.getRadius());
+                first.getNode().setLocalTranslation(a);
+                second.getNode().setLocalTranslation(b);
+            }
+        }
     }
 
     /** Moves the position out of any wall or pillar it overlaps. Height (y) is left alone. */

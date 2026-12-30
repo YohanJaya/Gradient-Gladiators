@@ -28,9 +28,12 @@ public class Duel {
      * @param onnxModel path of the trained policy, or null for the hand-written rules
      * @param seed      fixes the spawn point and the bot's reaction time
      */
+    private final ArenaCollision collision;
+
     public Duel(GameConfig config, AssetManager assets, Arena arena, Enemy kind, String onnxModel,
                 KnightBot.Style style, long seed) {
         Random random = new Random(seed);
+        collision = new ArenaCollision(config);
         float floor = config.getFloat("arena.floorHeight");
 
         knight = new Player("Knight", config.getFloat("knight.speed"),
@@ -81,6 +84,7 @@ public class Duel {
         time += DT;
         knight.update(DT);
         if (!enemy.isDead()) enemy.update(DT);
+        collision.separate(java.util.List.of(knight, enemy));   // same as the game
         arrows.update(DT);
         if (enemy.isDead()) enemy.getNode().removeFromParent();
         refresh();

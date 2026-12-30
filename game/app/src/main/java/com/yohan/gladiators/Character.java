@@ -62,6 +62,10 @@ public abstract class Character extends Entity {
         this.collision = collision;
     }
 
+    public float getRadius() {
+        return radius;
+    }
+
     public void setRadius(float radius) {
         this.radius = radius;
     }

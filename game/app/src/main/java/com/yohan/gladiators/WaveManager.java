@@ -16,6 +16,7 @@ public class WaveManager {
     private final List<Brute> aliveBrutes = new ArrayList<>();
     private final List<Archer> aliveArchers = new ArrayList<>();
     private final Random random = new Random();
+    private final ArenaCollision collision;
 
     private enum Kind { BRUTE, ARCHER, BOSS }
 
@@ -42,6 +43,7 @@ public class WaveManager {
         this.enemyFactory = enemyFactory;
         this.knight = knight;
         this.config = config;
+        this.collision = new ArenaCollision(config);
         this.gameLevel = gameLevel;
         this.currentWave = 0;
 
@@ -218,6 +220,12 @@ public class WaveManager {
             }
             return false;
         });
+
+        // COLLISION: nobody stands inside anybody else
+        List<Character> everyone = new ArrayList<>(aliveBrutes);
+        everyone.addAll(aliveArchers);
+        everyone.add(knight);
+        collision.separate(everyone);
 
         // 3. lose: the Knight is dead
         if (knight.getHealth().getCurrent() <= 0) {
