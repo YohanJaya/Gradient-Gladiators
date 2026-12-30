@@ -31,6 +31,7 @@ public class Main extends SimpleApplication {
     // KNIFE: knives in flight, and the on-screen hint
     private ProjectilePool knifePool;
     private BitmapText knifeHint;
+    private BitmapText banner;
 
     private RaySensor raySensor;
     private Observation observation;
@@ -153,12 +154,18 @@ public class Main extends SimpleApplication {
         if (!headless) {
             knifeHint = new BitmapText(guiFont);
             knifeHint.setText("Q / right-click: throw knife");
-            knifeHint.setLocalTranslation(10, settings.getHeight() - 40, 0);
+            knifeHint.setLocalTranslation(10, 30, 0);
+
+            // WAVES: the line at the top that names the wave
+            banner = new BitmapText(guiFont);
+            banner.setSize(guiFont.getCharSet().getRenderedSize() * 2f);
+            guiNode.attachChild(banner);
         }
 
         waveManager = new WaveManager(enemyFactory, knight, config, 1);
-        if (archerMode) {
-            waveManager.setSpawnOverride(0, 1);
+        // WAVES: training and --archer use one fixed enemy; the normal game plays every wave
+        if (rlMode || archerMode) {
+            waveManager.setSpawnOverride(archerMode ? 0 : 1, archerMode ? 1 : 0);
         }
         waveManager.startWave(1);
 
@@ -215,6 +222,7 @@ public class Main extends SimpleApplication {
             updateCamera();
             // KNIFE: update the hint each frame
             showKnifeHint();
+            showBanner();
         }
     }
 
@@ -227,9 +235,16 @@ public class Main extends SimpleApplication {
         }
     }
 
+    // WAVES: keep the top line current and centred
+    private void showBanner() {
+        banner.setText(waveManager.getStatusText());
+        banner.setLocalTranslation((settings.getWidth() - banner.getLineWidth()) / 2f,
+                settings.getHeight() - 10, 0);
+    }
+
     private void swapBrutesToOnnx() {
         for (Brute brute : waveManager.getAliveBrutes()) {
-            if (brute.getBrain() instanceof OnnxBrain) continue;
+            if (brute instanceof Boss || brute.getBrain() instanceof OnnxBrain) continue;   // BOSS keeps its rules
             brute.setBrain(new OnnxBrain(
                     "../../models/fight_brute.onnx", knight, raySensor, observation, arena,
                     config.getFloat("brute.attackStartRange")));

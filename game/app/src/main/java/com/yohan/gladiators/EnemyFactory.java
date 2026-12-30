@@ -82,6 +82,37 @@ public class EnemyFactory {
         return brute;
     }
 
+    // BOSS: the Brute model, larger and purple
+    public Boss createBoss(Vector3f position, Character target) {
+
+        Boss boss = new Boss(new Health(config.getFloat("boss.maxHealth")), config);
+        float reach = config.getFloat("boss.swordRange");
+        boss.setBrain(new BruteInputBrain(target, reach - 0.5f, reach - 0.1f));
+        boss.setEventBus(eventBus);
+
+        float barY = screenHeight - 60 - bruteBarSlot * 25;
+        bruteBarSlot++;
+        HealthBar bossBar = new HealthBar(assetManager, guiNode, 10, barY, 400, 20, boss);
+        boss.setHealthBar(bossBar);
+        eventBus.subscribe(bossBar);
+
+        float height = config.getFloat("boss.height");
+        ColorRGBA purple = new ColorRGBA(0.55f, 0.2f, 0.75f, 1f);
+        CharacterVisual visual = CharacterVisual.create(assetManager, "models/brute.glb", height * 2f, purple);
+        if (visual != null) {
+            boss.setVisual(visual);
+        } else {
+            Geometry box = createBox("Boss", 0.8f, height, 0.8f, purple);
+            box.setShadowMode(ShadowMode.Cast);
+            boss.getNode().attachChild(box);
+        }
+
+        boss.getNode().setLocalTranslation(position);
+        rootNode.attachChild(boss.getNode());
+
+        return boss;
+    }
+
     public Archer createArcher(Vector3f position, Character target) {
 
         Health archerHealth = new Health(config.getFloat("archer.maxHealth"));

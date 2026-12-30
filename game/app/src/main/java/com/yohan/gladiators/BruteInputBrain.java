@@ -10,8 +10,8 @@ public class BruteInputBrain implements Brain {
 
     private final Character target;   // who to chase (the Knight)
 
-    private final float attackStartRange = 1.5f;  // start attacking below this distance
-    private final float attackStopRange  = 2.0f;  // go back to chasing above this distance
+    private final float attackStartRange;   // start attacking below this distance
+    private final float attackStopRange;    // go back to chasing above this distance
 
     private State state = State.CHASE;
 
@@ -20,7 +20,13 @@ public class BruteInputBrain implements Brain {
     private float separationStrength    = 0.6f;
 
     public BruteInputBrain(Character target) {
+        this(target, 1.5f, 2.0f);
+    }
+
+    public BruteInputBrain(Character target, float attackStartRange, float attackStopRange) {
         this.target = target;
+        this.attackStartRange = attackStartRange;
+        this.attackStopRange = attackStopRange;
     }
 
     public void setAllBrutes(List<Brute> brutes, float minDist, float strength) {

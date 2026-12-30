@@ -8,10 +8,14 @@ public class Brute extends Character {
     private HealthBar healthBar;
 
     public Brute(String name, float speed, Health health, GameConfig config) {
+        this(name, speed, health,
+                config.getFloat("brute.swordCooldown"),
+                config.getFloat("brute.attackStartRange"),
+                config.getFloat("brute.swordDamage"));
+    }
+
+    protected Brute(String name, float speed, Health health, float cooldown, float range, float damage) {
         super(name, speed, health);
-        float cooldown = config.getFloat("brute.swordCooldown");
-        float range    = config.getFloat("brute.attackStartRange");
-        float damage   = config.getFloat("brute.swordDamage");
         setSwordSwing(new SwordSwing(cooldown, range, damage, TARGETS));
     }
 
