@@ -112,6 +112,11 @@ public abstract class Character extends Entity {
         }
     }
 
+    // KNIFE: empty here, Player overrides it
+    /** Only the Knight carries knives, so by default nothing happens. */
+    public void throwKnife() {
+    }
+
     public void block() {
         if (shieldBlockAbility != null) {
             shieldBlockAbility.use(this);
@@ -144,6 +149,10 @@ public abstract class Character extends Entity {
             }
             if (action.wantsDash()) {
                 dash();
+            }
+            // KNIFE: throw if the brain asked for it
+            if (action.wantsThrow()) {
+                throwKnife();
             }
             
         }

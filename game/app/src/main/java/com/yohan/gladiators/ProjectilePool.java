@@ -21,16 +21,23 @@ public class ProjectilePool implements Projectile.Listener {
     private int hits;
     private int misses;
 
+    // KNIFE: this one makes the yellow arrows
     public ProjectilePool(AssetManager assetManager, Node rootNode, GameConfig config, int size) {
+        this(assetManager, rootNode, config, size, ColorRGBA.Yellow, 0.4f);   // arrows
+    }
+
+    // KNIFE: colour and length can be chosen, used for the white knives
+    public ProjectilePool(AssetManager assetManager, Node rootNode, GameConfig config, int size,
+                          ColorRGBA colour, float halfLength) {
         float arenaHalfSize = config.getInt("arena.size") / 2f;
 
         Material material = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
         material.setBoolean("UseMaterialColors", true);
-        material.setColor("Diffuse", ColorRGBA.Yellow);
-        material.setColor("Ambient", ColorRGBA.Yellow);
+        material.setColor("Diffuse", colour);
+        material.setColor("Ambient", colour);
 
         for (int i = 0; i < size; i++) {
-            Geometry arrow = new Geometry("Arrow" + i, new Box(0.04f, 0.04f, 0.4f));
+            Geometry arrow = new Geometry("Projectile" + i, new Box(0.04f, 0.04f, halfLength));
             arrow.setMaterial(material);
             rootNode.attachChild(arrow);
             projectiles.add(new Projectile(arrow, arenaHalfSize, this));

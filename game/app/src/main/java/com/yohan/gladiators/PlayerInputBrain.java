@@ -17,7 +17,8 @@ public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
     private boolean forward, backward, left, right;
 
     // One-time wishes: set when the key is pressed, cleared after decide() reads them
-    private boolean dashRequested, blockRequested;
+    // KNIFE: throwRequested remembers a Q or right-click
+    private boolean dashRequested, blockRequested, throwRequested;
 
     // A click made while the sword is still on cooldown is remembered for a moment, so quick
     // double-clicks still become two swings (that is what makes the combo possible)
@@ -56,6 +57,11 @@ public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
 
         inputManager.addMapping("Block", new KeyTrigger(KeyInput.KEY_SPACE));
         inputManager.addListener(this, "Block");
+
+        // KNIFE: bind the Q key and the right mouse button
+        inputManager.addMapping("Throw",
+                new KeyTrigger(KeyInput.KEY_Q), new MouseButtonTrigger(MouseInput.BUTTON_RIGHT));
+        inputManager.addListener(this, "Throw");
     }
 
 
@@ -76,6 +82,9 @@ public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
             attackBuffer = ATTACK_BUFFER;
         }else if(name.equals("Block") && isPressed){
             blockRequested = true;
+        } else if (name.equals("Throw") && isPressed) {
+            // KNIFE: note the key press
+            throwRequested = true;
         }
     }
 
@@ -112,11 +121,15 @@ public class PlayerInputBrain implements Brain, ActionListener, AnalogListener {
             }
         }
 
-        Action action = new Action(direction, turnAmount, attack, dashRequested, blockRequested);
+        Action action = new Action(direction, turnAmount, attack, dashRequested, blockRequested,
+                // KNIFE: send the wish to the Knight
+                throwRequested);
 
         // Clear the one-time wishes, so one key press causes only ONE attack or dash
         dashRequested = false;
         blockRequested = false;
+        // KNIFE: clear it, so one press throws one knife
+        throwRequested = false;
         turnAmount = 0f;
 
         return action;

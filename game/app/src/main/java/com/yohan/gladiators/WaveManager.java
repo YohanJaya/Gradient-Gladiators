@@ -83,6 +83,8 @@ public class WaveManager {
 
             Archer archer = enemyFactory.createArcher(spawnPosition, knight);
             knight.addTarget(archer);
+            // KNIFE: this Archer can be hit by knives
+            knight.addRangedTarget(archer);
             aliveArchers.add(archer);
         }
 

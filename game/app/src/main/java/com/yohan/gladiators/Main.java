@@ -1,6 +1,7 @@
 package com.yohan.gladiators;
 
 import com.jme3.app.SimpleApplication;
+import com.jme3.font.BitmapText;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
@@ -26,6 +27,10 @@ public class Main extends SimpleApplication {
     private EventBus eventBus = new EventBus();
     private Arena arena;
     private GameConfig config;
+
+    // KNIFE: knives in flight, and the on-screen hint
+    private ProjectilePool knifePool;
+    private BitmapText knifeHint;
 
     private RaySensor raySensor;
     private Observation observation;
@@ -142,6 +147,15 @@ public class Main extends SimpleApplication {
         knight.setEventBus(eventBus);
         eventBus.subscribe(knightBar);
 
+        // KNIFE: create 8 knives, give them to the Knight, prepare the hint
+        knifePool = new ProjectilePool(assetManager, rootNode, config, 8, ColorRGBA.White, 0.2f);
+        knight.equipKnives(knifePool, config);
+        if (!headless) {
+            knifeHint = new BitmapText(guiFont);
+            knifeHint.setText("Q / right-click: throw knife");
+            knifeHint.setLocalTranslation(10, settings.getHeight() - 40, 0);
+        }
+
         waveManager = new WaveManager(enemyFactory, knight, config, 1);
         if (archerMode) {
             waveManager.setSpawnOverride(0, 1);
@@ -199,6 +213,17 @@ public class Main extends SimpleApplication {
             swapBrutesToOnnx();
             step(tpf);
             updateCamera();
+            // KNIFE: update the hint each frame
+            showKnifeHint();
+        }
+    }
+
+    // KNIFE: show the hint only while knives can be used
+    private void showKnifeHint() {
+        if (knight.canThrowKnives()) {
+            if (knifeHint.getParent() == null) guiNode.attachChild(knifeHint);
+        } else {
+            knifeHint.removeFromParent();
         }
     }
 
@@ -242,6 +267,8 @@ public class Main extends SimpleApplication {
             else if (tok[0].equals("RESET")) {
                 waveManager.resetWave();
                 enemyFactory.clearProjectiles();
+                // KNIFE: remove flying knives on reset
+                knifePool.clear();
                 episodeStep = 0;
                 waveManager.startWave(1);
 
@@ -300,6 +327,8 @@ public class Main extends SimpleApplication {
         knight.update(dt);
         waveManager.update(dt);
         enemyFactory.updateProjectiles(dt);
+        // KNIFE: move the knives and check for hits
+        knifePool.update(dt);
         rootNode.updateGeometricState();
 
         if (!rlMode) printSensorDebug(dt);

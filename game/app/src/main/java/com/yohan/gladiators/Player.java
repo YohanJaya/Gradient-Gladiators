@@ -25,11 +25,56 @@ public class Player extends Character {
         setShieldBlock(new ShieldBlock(SHIELD_COOLDOWN, SHIELD_DURATION));
     }
 
+    // Knives fly like arrows, so they reuse ArrowShot. Null until equipKnives is called.
+    // KNIFE: the throwing ability
+    private ArrowShot knifeThrow;
+    // KNIFE: the living Archers, the only things knives can hit
+    private final List<Character> RANGED_TARGETS = new ArrayList<>();
+
+    // KNIFE: set up the ability from game.properties
+    /** Gives the Knight throwing knives. They fly from their own pool so they never count as Archer arrows. */
+    public void equipKnives(ProjectilePool knives, GameConfig config) {
+        knifeThrow = new ArrowShot(
+                config.getFloat("knight.knifeCooldown"),
+                config.getFloat("knight.knifeRange"),
+                config.getFloat("knight.knifeDamage"),
+                config.getFloat("knight.knifeSpeed"),
+                RANGED_TARGETS, knives);
+    }
+
+    // KNIFE: true only while an Archer is alive
+    /** Knives are only available while an enemy that shoots from a distance is alive. */
+    public boolean canThrowKnives() {
+        return knifeThrow != null && RANGED_TARGETS.stream().anyMatch(target -> !target.isDead());
+    }
+
+    // KNIFE: throw one knife (does nothing without an Archer)
+    @Override
+    public void throwKnife() {
+        if (canThrowKnives()) {
+            knifeThrow.use(this);
+        }
+    }
+
+    // KNIFE: count down the knife cooldown each frame
+    @Override
+    public void update(float tpf) {
+        if (knifeThrow != null) knifeThrow.update(tpf);
+        super.update(tpf);
+    }
+
+    // KNIFE: called when an Archer spawns
+    public void addRangedTarget(Character target) {
+        RANGED_TARGETS.add(target);
+    }
+
     public void addTarget(Character target) {
         TARGETS.add(target);
     }
 
     public void removeTarget(Character target) {
         TARGETS.remove(target);
+        // KNIFE: a dead Archer is no longer a target
+        RANGED_TARGETS.remove(target);
     }
 }
